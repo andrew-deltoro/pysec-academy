@@ -2,7 +2,7 @@
 
 **A browser based platform that teaches Python to cybersecurity practitioners and teaches them to *think* not just type.**
 
-🔗 **Live demo:** `https://<your-site>.netlify.app`
+🔗 **Live demo:** pysec-academy.netlify.app
 
 Most security professionals cannot code. PySEC Academy is a self contained learning environment built to close that gap. It offers short security flavored Python labs like hashing and integrity, log triage with regex, layered payload decoding, HTTP recon and building tooling on Supabase. It runs real Python in the browser. It checks your actual code. Most importantly it is structured around cognitive apprenticeship so learners reason their way to a solution instead of being handed one.
 
