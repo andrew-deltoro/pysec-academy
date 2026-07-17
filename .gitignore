@@ -1,0 +1,20 @@
+# --- SECRETS: never commit these ---
+.env
+.env.*
+*.key
+*.pem
+secrets*.txt
+
+# Anthropic keys (sk-ant-...) and Supabase secret keys (sb_secret-...) must NEVER
+# be committed. They belong in Supabase Edge Function secrets, not in this repo.
+
+# --- OS / editor cruft ---
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# --- build / deploy artifacts ---
+node_modules/
+netlify-drop.zip
+dist/
