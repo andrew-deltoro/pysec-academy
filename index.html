@@ -1,0 +1,1650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PySEC Academy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/material-darker.min.css">
+<style>
+  :root{
+    --bg:#0b0f1a; --panel:#111725; --panel2:#0e1420; --border:#1f2a3d;
+    --text:#c9d4e5; --text2:#a9b4c6; --muted:#7c8aa5; --dim:#4a5a72;
+    --cyan:#38e1c6; --green:#3ddc84; --amber:#f5b544; --red:#ff6b6b; --blue:#5b9bff;
+    --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+    --disp:'Space Grotesk',system-ui,sans-serif;
+    --body:'Inter',system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:
+      radial-gradient(1200px 600px at 80% -10%, rgba(56,225,198,.06), transparent 60%),
+      radial-gradient(900px 500px at -10% 10%, rgba(91,155,255,.05), transparent 55%),
+      var(--bg);
+    color:var(--text); font-family:var(--body); line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--cyan)}
+  .app{display:grid; grid-template-columns:290px 1fr; min-height:100vh}
+  /* ---------- rail ---------- */
+  .rail{
+    border-right:1px solid var(--border); background:linear-gradient(180deg,var(--panel),var(--panel2));
+    padding:22px 18px; position:sticky; top:0; height:100vh; overflow-y:auto;
+  }
+  .brand{display:flex; align-items:center; gap:11px; margin-bottom:4px}
+  .brand .glyph{
+    width:34px;height:34px;border-radius:9px;flex:none;
+    background:linear-gradient(135deg,var(--cyan),var(--blue));
+    display:grid;place-items:center;color:#04121a;font-family:var(--mono);font-weight:700;font-size:15px;
+    box-shadow:0 0 22px rgba(56,225,198,.35);
+  }
+  .brand h1{font-family:var(--disp);font-size:17px;font-weight:700;letter-spacing:.3px;margin:0}
+  .brand .sub{font-family:var(--mono);font-size:10.5px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase}
+  .mode-tabs{display:flex;gap:6px;margin:20px 0 14px;background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:4px}
+  .mode-tabs button{
+    flex:1;border:0;background:transparent;color:var(--muted);font-family:var(--disp);font-weight:600;
+    font-size:12.5px;padding:8px 6px;border-radius:7px;cursor:pointer;transition:.15s;
+  }
+  .mode-tabs button.on{background:linear-gradient(135deg,rgba(56,225,198,.16),rgba(91,155,255,.1));color:var(--cyan)}
+  .rail-label{font-family:var(--mono);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin:16px 4px 9px}
+  .track{margin-bottom:8px}
+  .track-name{font-family:var(--disp);font-size:11px;font-weight:600;color:var(--amber);letter-spacing:.4px;margin:12px 4px 6px;text-transform:uppercase;opacity:.9}
+  .lesson{
+    display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:9px;cursor:pointer;
+    color:var(--muted);font-size:13.5px;transition:.13s;border:1px solid transparent;
+  }
+  .lesson:hover{background:rgba(255,255,255,.03);color:var(--text)}
+  .lesson.active{background:linear-gradient(135deg,rgba(56,225,198,.12),transparent);border-color:var(--border);color:var(--text)}
+  .lesson .n{
+    font-family:var(--mono);font-size:11px;width:22px;height:22px;flex:none;border-radius:6px;
+    display:grid;place-items:center;background:var(--panel2);border:1px solid var(--border);color:var(--muted)
+  }
+  .lesson.active .n{background:rgba(56,225,198,.15);border-color:rgba(56,225,198,.4);color:var(--cyan)}
+  .lesson.done .n{background:rgba(61,220,132,.14);color:var(--green);border-color:rgba(61,220,132,.4)}
+  .lesson.done .n::after{content:"✓"}
+  .lesson.done .n span{display:none}
+  .rail-foot{margin-top:22px;padding-top:16px;border-top:1px solid var(--border);font-size:11.5px;color:var(--muted)}
+  .pill{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;padding:3px 8px;border-radius:20px;border:1px solid var(--border)}
+  .dot{width:7px;height:7px;border-radius:50%}
+  /* ---------- main ---------- */
+  .main{padding:34px 40px 80px;max-width:920px}
+  .crumb{font-family:var(--mono);font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:11px;text-align:center}
+  .crumb .why{color:var(--amber)}
+  h2.title{font-family:var(--disp);font-size:30px;font-weight:700;letter-spacing:-.5px;margin:0 0 8px;text-align:center}
+  h2.title::after{content:"";display:block;width:46px;height:2px;margin:15px auto 22px;background:var(--cyan);opacity:.55;border-radius:2px}
+  .whybar{
+    display:flex;gap:9px;align-items:flex-start;background:transparent;
+    border:0;border-left:2px solid rgba(56,225,198,.45);border-radius:0;padding:1px 0 1px 15px;margin:14px 0 26px;font-size:14.5px;color:var(--text2)
+  }
+  .whybar b{color:var(--cyan);font-family:var(--disp)}
+  .concept{font-size:15px;color:#d6dfec}
+  .concept h3{font-family:var(--disp);font-size:12px;letter-spacing:.6px;text-transform:uppercase;font-weight:600;color:var(--muted);margin:24px 0 8px}
+  .concept p{margin:11px 0}
+  .concept code{font-family:var(--mono);font-size:13px;background:var(--panel2);border:1px solid var(--border);padding:1.5px 6px;border-radius:5px;color:var(--cyan)}
+  .concept ul{margin:10px 0;padding-left:20px}
+  .concept li{margin:6px 0}
+  .diagram{background:#0c1220;border:1px solid var(--border);border-radius:10px;padding:15px 17px;margin:18px 0;font-family:var(--mono);font-size:12.5px;color:var(--muted);white-space:pre;overflow-x:auto;line-height:1.65}
+  .diagram .hl{color:var(--cyan)}
+  .diagram .hl2{color:var(--amber)}
+  /* task + editor */
+  .task{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px 18px;margin:24px 0 14px}
+  .plan{background:transparent;border:0;border-radius:0;padding:0;margin:0}
+  .articulate{background:var(--panel2);border:1px solid var(--border);border-left:2px solid var(--amber);border-radius:12px;padding:16px 18px;margin:24px 0}
+  .art-head{font-family:var(--disp);font-weight:600;font-size:13px;letter-spacing:.3px;color:var(--amber);margin-bottom:6px}
+  .art-sub{font-size:13.5px;color:var(--text2);margin:0 0 12px;line-height:1.55}
+  #artBox{width:100%;background:var(--panel2);border:1px solid var(--border);border-radius:9px;color:var(--text);font-family:var(--body);font-size:14px;padding:11px 13px;resize:vertical;min-height:74px}
+  #artBox:focus{outline:none;border-color:var(--amber)}
+  .art-nudge{display:none;font-size:13px;color:var(--amber);margin:10px 0 0;line-height:1.5}
+  .art-nudge a{color:var(--cyan)}
+  #revealPlanBtn{margin-top:12px}
+  .articulate .plan{margin:15px -18px 0;padding:15px 18px 0;border-top:1px solid var(--border)}
+  .reason{background:transparent;border:0;border-left:2px solid rgba(56,225,198,.45);border-radius:0;padding:1px 0 1px 16px;margin:22px 0;font-size:14.5px;line-height:1.62;color:#cdd6e5}
+  .reason .rh{font-family:var(--disp);font-weight:600;font-size:12px;letter-spacing:.5px;text-transform:uppercase;color:var(--cyan);margin-bottom:8px}
+  .reason code{font-family:var(--mono);font-size:12.5px;background:var(--panel2);border:1px solid var(--border);padding:1px 5px;border-radius:5px;color:var(--cyan)}
+  .reason b{color:#fff}
+  .plan-head{font-family:var(--disp);font-weight:600;font-size:12px;letter-spacing:.5px;text-transform:uppercase;color:var(--cyan);margin-bottom:9px}
+  .plan-list{margin:0;padding-left:22px}
+  .plan-list li{margin:8px 0;font-size:14.5px;color:#d6dfec;line-height:1.55}
+  .plan-list li::marker{color:var(--cyan);font-family:var(--mono);font-weight:700}
+  .plan-foot{margin-top:12px;padding-top:10px;border-top:1px dashed var(--border);font-size:12.5px;color:var(--text2);line-height:1.55}
+  .task .tt{font-family:var(--disp);font-weight:600;font-size:13px;letter-spacing:.5px;text-transform:uppercase;color:var(--amber);margin-bottom:8px;display:flex;align-items:center;gap:8px}
+  .task p{margin:6px 0;font-size:14.5px}
+  .editor-wrap{border:1px solid var(--border);border-radius:12px;overflow:hidden;margin:6px 0 0}
+  .editor-bar{display:flex;align-items:center;gap:8px;padding:9px 13px;background:var(--panel2);border-bottom:1px solid var(--border)}
+  .editor-bar .fname{font-family:var(--mono);font-size:12px;color:var(--muted)}
+  .editor-bar .win{width:11px;height:11px;border-radius:50%;background:#28324a}
+  .CodeMirror{height:auto;font-family:var(--mono)!important;font-size:13.5px;background:#0c1220!important}
+  .CodeMirror-gutters{background:#0a0f1b!important;border-right:1px solid var(--border)!important}
+  .toolbar{display:flex;flex-wrap:wrap;gap:9px;margin:14px 0}
+  button.act{
+    font-family:var(--disp);font-weight:600;font-size:13px;border:1px solid var(--border);
+    background:var(--panel);color:var(--text);padding:9px 15px;border-radius:9px;cursor:pointer;transition:.13s;display:inline-flex;align-items:center;gap:7px
+  }
+  button.act:hover{border-color:var(--cyan);color:#fff}
+  button.act.primary{background:linear-gradient(135deg,var(--cyan),#2bb6a0);color:#04121a;border-color:transparent}
+  button.act.success{background:linear-gradient(135deg,var(--green),#2bb673);color:#04140b;border-color:transparent}
+  button.act.success:hover{filter:brightness(1.08)}
+  button.act.primary:hover{filter:brightness(1.08)}
+  button.act.ghost{background:transparent}
+  button.act:disabled{opacity:.45;cursor:not-allowed}
+  .console{
+    background:#080c15;border:1px solid var(--border);border-radius:12px;font-family:var(--mono);font-size:13px;
+    margin-top:6px;overflow:hidden
+  }
+  .console-bar{display:flex;justify-content:space-between;padding:7px 13px;background:#0a1019;border-bottom:1px solid var(--border);font-size:10.5px;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+  .console-x{border:0;background:none;color:var(--muted);cursor:pointer;font-size:13px;line-height:1;padding:0 2px;font-family:var(--mono)}
+  .console-x:hover{color:var(--red)}
+  .console-body{padding:13px 15px;white-space:pre-wrap;min-height:44px;color:#b9c6d9;max-height:320px;overflow:auto}
+  .console-body .ok{color:var(--green)}
+  .console-body .err{color:var(--red)}
+  .verdict{margin-top:14px;border-radius:12px;padding:14px 16px;font-size:14.5px;display:none;align-items:flex-start;gap:11px}
+  .verdict.show{display:flex}
+  .verdict.pass{background:rgba(61,220,132,.1);border:1px solid rgba(61,220,132,.4)}
+  .verdict.fail{background:rgba(255,107,107,.08);border:1px solid rgba(255,107,107,.3)}
+  .verdict .ic{font-size:18px;line-height:1.3}
+  .verdict.pass .ic{color:var(--green)} .verdict.fail .ic{color:var(--red)}
+  .verdict b{font-family:var(--disp)}
+  .tutor{margin-top:14px;border:1px solid var(--border);border-radius:12px;background:var(--panel2);display:none}
+  .tutor.show{display:block}
+  .tutor-head{display:flex;align-items:center;gap:8px;padding:11px 15px;border-bottom:1px solid var(--border);font-family:var(--disp);font-weight:600;font-size:13px;color:var(--cyan)}
+  .tutor-body{padding:13px 16px;font-size:14px;white-space:pre-wrap;color:#d6dfec}
+  .hints{margin-top:14px;border:1px solid rgba(245,181,68,.3);border-radius:12px;background:linear-gradient(135deg,rgba(245,181,68,.06),transparent);display:none}
+  .hints.show{display:block}
+  .hints-head{display:flex;align-items:center;gap:8px;padding:11px 15px;border-bottom:1px solid rgba(245,181,68,.2);font-family:var(--disp);font-weight:600;font-size:13px;color:var(--amber)}
+  .hints-body{padding:12px 15px}
+  .hint-line{font-size:14px;color:#d6dfec;margin:9px 0;line-height:1.55}
+  .hint-line .hn{font-family:var(--mono);font-size:10.5px;color:var(--amber);border:1px solid rgba(245,181,68,.4);border-radius:5px;padding:1.5px 7px;margin-right:9px;letter-spacing:.5px;white-space:nowrap}
+  .hint-line.last{color:var(--muted)}
+  .hintmore{margin-top:8px}
+  button.act.hintmore{border-color:rgba(245,181,68,.4);color:var(--amber)}
+  button.act.hintmore:hover{border-color:var(--amber);color:#fff}
+  button.act.stuck{border-color:rgba(245,181,68,.45);color:var(--amber)}
+  button.act.stuck:hover{border-color:var(--amber);color:#fff}
+  .breakit{margin-top:14px;border:1px solid rgba(245,181,68,.3);border-left:2px solid var(--amber);border-radius:12px;background:linear-gradient(135deg,rgba(245,181,68,.06),transparent);display:none}
+  .wrapup{margin-top:14px;border:1px solid rgba(56,225,198,.28);border-left:2px solid var(--cyan);border-radius:12px;background:linear-gradient(135deg,rgba(56,225,198,.05),transparent);display:none}
+  .wrapup.show{display:block}
+  .wrapup-head{display:flex;align-items:center;gap:8px;padding:11px 15px;border-bottom:1px solid rgba(56,225,198,.16);font-family:var(--disp);font-weight:600;font-size:13px;color:var(--cyan)}
+  .wrapup-body{padding:14px 16px;font-size:14.5px;line-height:1.66;color:var(--text2)}
+  .wrapup-body code{font-family:var(--mono);font-size:12.5px;background:var(--panel2);border:1px solid var(--border);padding:1px 5px;border-radius:5px;color:var(--cyan)}
+  .wrapup-body b{color:#fff}
+  .breakit.show{display:block}
+  .breakit-head{display:flex;align-items:center;gap:8px;padding:11px 15px;border-bottom:1px solid rgba(245,181,68,.2);font-family:var(--disp);font-weight:600;font-size:13px;color:var(--amber)}
+  .breakit-body{padding:13px 16px}
+  .bi-do{font-size:14.5px;color:#e6ecf5;line-height:1.55}
+  .bi-predict{font-size:14px;color:var(--cyan);margin-top:9px;line-height:1.5}
+  .bi-reveal{font-size:14px;color:var(--muted);margin-top:12px;border-top:1px dashed var(--border);padding-top:11px;display:none;line-height:1.55}
+  .bi-reveal.show{display:block}
+  .refbox{margin-top:14px;border:1px solid rgba(56,225,198,.28);border-radius:12px;background:linear-gradient(135deg,rgba(56,225,198,.06),transparent);display:none}
+  .refbox.show{display:block}
+  .refbox-head{display:flex;align-items:center;gap:8px;padding:11px 15px;border-bottom:1px solid rgba(56,225,198,.18);font-family:var(--disp);font-weight:600;font-size:13px;color:var(--cyan)}
+  .refbox-body{padding:14px 16px;font-size:14px;line-height:1.75;color:#d6dfec}
+  .refbox-body code{font-family:var(--mono);font-size:12.5px;background:var(--panel2);border:1px solid var(--border);padding:1px 5px;border-radius:5px;color:var(--cyan)}
+  .refbox-body b{color:#fff;font-family:var(--disp)}
+  .ref-links{margin-top:14px;padding-top:12px;border-top:1px dashed var(--border);display:flex;flex-wrap:wrap;gap:8px}
+  .ref-links a{display:inline-flex;align-items:center;gap:5px;font-family:var(--mono);font-size:12px;text-decoration:none;color:var(--cyan);border:1px solid var(--border);border-radius:20px;padding:5px 11px;transition:.13s}
+  .ref-links a:hover{border-color:var(--cyan);background:rgba(56,225,198,.08)}
+  button.act.ref{border-color:rgba(56,225,198,.4);color:var(--cyan)}
+  button.act.ref:hover{border-color:var(--cyan);color:#fff}
+  .acct{position:fixed;top:14px;right:18px;z-index:40;display:flex;align-items:center;gap:10px}
+  .acct-email{font-family:var(--mono);font-size:12px;color:var(--muted);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .acct-btn{font-family:var(--disp);font-weight:600;font-size:12.5px;border:1px solid var(--border);background:var(--panel);color:var(--text);padding:7px 13px;border-radius:8px;cursor:pointer;transition:.13s}
+  .acct-btn:hover{border-color:var(--cyan)}
+  .acct-btn.primary{background:linear-gradient(135deg,var(--cyan),#2bb6a0);color:#04121a;border-color:transparent}
+  .modal{position:fixed;inset:0;background:rgba(4,8,15,.74);display:none;align-items:center;justify-content:center;z-index:50;padding:20px;backdrop-filter:blur(3px)}
+  .modal.show{display:flex}
+  .modal-card{background:linear-gradient(160deg,var(--panel),var(--panel2));border:1px solid var(--border);border-radius:16px;padding:26px;width:100%;max-width:380px;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+  .modal-card h3{font-family:var(--disp);font-size:21px;margin:0 0 4px}
+  .modal-card p.sub{color:var(--muted);font-size:13px;margin:0 0 18px;line-height:1.5}
+  .modal-card input{width:100%;background:var(--panel2);border:1px solid var(--border);border-radius:9px;color:var(--text);font-family:var(--body);font-size:14.5px;padding:11px 13px;margin-bottom:10px}
+  .modal-card input:focus{outline:none;border-color:var(--cyan)}
+  .auth-err{display:none;color:var(--red);font-size:13px;margin:2px 0 10px;line-height:1.4}
+  .auth-submit{width:100%;font-family:var(--disp);font-weight:600;font-size:14px;border:0;background:linear-gradient(135deg,var(--cyan),#2bb6a0);color:#04121a;padding:12px;border-radius:9px;cursor:pointer;margin-top:4px}
+  .auth-submit:hover{filter:brightness(1.08)}
+  .auth-submit:disabled{opacity:.5;cursor:not-allowed}
+  .auth-toggle{text-align:center;font-size:13px;color:var(--muted);margin-top:15px}
+  .auth-toggle a{color:var(--cyan)}
+  .auth-close{float:right;cursor:pointer;color:var(--muted);font-size:22px;line-height:1;border:0;background:none}
+  .auth-close:hover{color:var(--text)}
+  .auth-social{margin-top:16px;padding-top:14px;border-top:1px dashed var(--border);text-align:center;font-size:11.5px;color:var(--muted);font-family:var(--mono)}
+  .cfg-label{display:block;font-size:12px;font-family:var(--disp);font-weight:600;color:var(--text);margin:4px 0 6px}
+  .cfg-label span{display:block;font-family:var(--mono);font-weight:400;font-size:10.5px;color:var(--muted);margin-top:2px}
+  /* detachable editor */
+  .float-btn{margin-left:auto;font-family:var(--disp);font-weight:600;font-size:11px;border:1px solid var(--border);background:var(--panel);color:var(--cyan);padding:4px 9px;border-radius:6px;cursor:pointer;transition:.13s}
+  .float-btn:hover{border-color:var(--cyan)}
+  .solve-panel.floating{position:fixed;z-index:45;display:flex;flex-direction:column;width:480px;height:70vh;min-width:320px;min-height:300px;max-width:96vw;max-height:calc(100vh - 28px);background:var(--panel);border:1px solid var(--cyan);border-radius:14px;box-shadow:0 24px 70px rgba(0,0,0,.6);overflow:hidden}
+  .solve-panel .rz{display:none}
+  .solve-panel.floating .rz{display:block;position:absolute;z-index:6;touch-action:none}
+  .solve-panel.floating .rz-n{top:-3px;left:10px;right:10px;height:9px;cursor:ns-resize}
+  .solve-panel.floating .rz-s{bottom:-3px;left:10px;right:10px;height:9px;cursor:ns-resize}
+  .solve-panel.floating .rz-e{right:-3px;top:10px;bottom:10px;width:9px;cursor:ew-resize}
+  .solve-panel.floating .rz-w{left:-3px;top:10px;bottom:10px;width:9px;cursor:ew-resize}
+  .solve-panel.floating .rz-ne{top:-4px;right:-4px;width:16px;height:16px;cursor:nesw-resize;border-top:2px solid var(--cyan);border-right:2px solid var(--cyan);border-radius:0 13px 0 0;opacity:0;transition:opacity .15s}
+  .solve-panel.floating .rz-nw{top:-4px;left:-4px;width:16px;height:16px;cursor:nwse-resize;border-top:2px solid var(--cyan);border-left:2px solid var(--cyan);border-radius:13px 0 0 0;opacity:0;transition:opacity .15s}
+  .solve-panel.floating .rz-se{bottom:-4px;right:-4px;width:16px;height:16px;cursor:nwse-resize;border-bottom:2px solid var(--cyan);border-right:2px solid var(--cyan);border-radius:0 0 13px 0;opacity:0;transition:opacity .15s}
+  .solve-panel.floating .rz-sw{bottom:-4px;left:-4px;width:16px;height:16px;cursor:nesw-resize;border-bottom:2px solid var(--cyan);border-left:2px solid var(--cyan);border-radius:0 0 0 13px;opacity:0;transition:opacity .15s}
+  .solve-panel.floating:hover .rz-ne,.solve-panel.floating:hover .rz-nw,.solve-panel.floating:hover .rz-se,.solve-panel.floating:hover .rz-sw{opacity:.55}
+  .solve-panel.floating .editor-wrap{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;border-radius:14px 14px 0 0;border:0;border-bottom:1px solid var(--border);margin:0}
+  .solve-panel.floating .editor-bar{flex:0 0 auto}
+  .solve-panel.floating .editor-wrap .CodeMirror{flex:1 1 auto;height:100%;min-height:0;max-height:none}
+  .solve-panel.floating #solveHead{cursor:move;background:linear-gradient(90deg,rgba(56,225,198,.1),var(--panel2))}
+  .solve-panel.floating .toolbar{flex:0 0 auto;padding:10px 12px;margin:0;gap:7px}
+  .solve-panel.floating .console{flex:0 0 auto;margin:0 12px 8px}
+  .solve-panel.floating .console-body{max-height:120px}
+  .solve-panel.floating .verdict{flex:0 0 auto;margin:0 12px 12px;overflow:auto;max-height:130px}
+  .solve-panel.floating .act{font-size:12px;padding:7px 11px}
+  @media(max-width:820px){
+    .float-btn{display:none}
+    .solve-panel.floating{position:static;width:auto;height:auto;max-height:none;box-shadow:none;border-color:var(--border);display:block}
+    .solve-panel.floating .editor-wrap .CodeMirror{height:auto}
+    .solve-panel.floating .rz{display:none}
+  }
+  .ide-note{display:flex;gap:10px;background:rgba(56,225,198,.06);border:1px solid rgba(56,225,198,.24);border-radius:10px;padding:12px 15px;margin:16px 0;font-size:14px}
+  .ide-note b{color:var(--cyan);font-family:var(--disp)}
+  .ide-banner{display:flex;gap:9px;align-items:flex-start;background:rgba(56,225,198,.07);border:1px solid rgba(56,225,198,.22);border-radius:10px;padding:10px 14px;margin:0 0 12px;font-size:13px;color:var(--text2);line-height:1.5}
+  .ide-banner b{color:var(--cyan);font-family:var(--disp)}
+  .ide-banner code{font-family:var(--mono);font-size:12px;background:var(--panel2);border:1px solid var(--border);padding:1px 5px;border-radius:5px;color:var(--cyan)}
+  .solve-panel.floating .ide-banner{flex:0 0 auto;margin:0;border:0;border-bottom:1px solid rgba(56,225,198,.2);border-radius:14px 14px 0 0}
+  .solve-panel.floating .ide-banner + .editor-wrap{border-radius:0}
+  /* home / self-guided */
+  .hero{padding:8px 0 4px}
+  .hero .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--cyan);margin-bottom:14px}
+  .hero h2{font-family:var(--disp);font-size:40px;line-height:1.05;font-weight:700;letter-spacing:-1px;margin:0 0 14px;max-width:640px}
+  .hero h2 .grad{background:linear-gradient(120deg,var(--cyan),var(--blue));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p.lede{font-size:16.5px;color:var(--text2);max-width:600px;margin:0 0 26px}
+  .digest{font-family:var(--mono);font-size:12px;color:var(--muted);background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:11px 14px;margin:0 0 26px;overflow-x:auto;white-space:nowrap}
+  .digest .g{color:var(--cyan)}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:8px}
+  .card{background:linear-gradient(160deg,var(--panel),var(--panel2));border:1px solid var(--border);border-radius:14px;padding:20px;cursor:pointer;transition:.15s}
+  .card:hover{border-color:var(--cyan);transform:translateY(-2px)}
+  .card .k{font-family:var(--mono);font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--amber);margin-bottom:10px}
+  .card h3{font-family:var(--disp);font-size:19px;margin:0 0 8px}
+  .card p{font-size:14px;color:var(--text2);margin:0}
+  .sg-box{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:22px;margin-top:8px}
+  .sg-box textarea{width:100%;background:var(--panel2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:var(--body);font-size:15px;padding:13px 15px;resize:vertical;min-height:70px}
+  .sg-box textarea:focus{outline:none;border-color:var(--cyan)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+  .chip{font-family:var(--mono);font-size:12px;padding:6px 11px;border-radius:20px;border:1px solid var(--border);background:var(--panel2);color:var(--muted);cursor:pointer;transition:.13s}
+  .chip:hover{border-color:var(--amber);color:var(--amber)}
+  .spinner{display:inline-block;width:14px;height:14px;border:2px solid rgba(56,225,198,.3);border-top-color:var(--cyan);border-radius:50%;animation:spin .7s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .loadwrap{display:flex;align-items:center;gap:11px;color:var(--muted);font-family:var(--mono);font-size:13px;padding:30px 0}
+  @media(max-width:820px){
+    .app{grid-template-columns:1fr}
+    .rail{position:static;height:auto;border-right:0;border-bottom:1px solid var(--border)}
+    .main{padding:24px 20px 60px}
+    .cards{grid-template-columns:1fr}
+    .hero h2{font-size:30px}
+  }
+  :focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="rail">
+    <div class="brand">
+      <div class="glyph">&gt;_</div>
+      <div>
+        <h1>PySEC Academy</h1>
+        <div class="sub">python · for · defenders</div>
+      </div>
+    </div>
+    <div class="mode-tabs">
+      <button id="tabGuided" class="on" onclick="setMode('guided')">Guided Track</button>
+      <button id="tabSelf" onclick="setMode('self')">Self‑Guided</button>
+    </div>
+    <div id="railList"></div>
+    <div class="rail-foot">
+      <span class="pill"><span class="dot" id="engineDot" style="background:var(--amber)"></span><span id="engineState">Booting Python…</span></span>
+      <div style="margin-top:10px;line-height:1.6">Runs real Python in your browser. Graduate each script to <b style="color:var(--cyan)">Cursor / VS Code</b> using the download button.</div>
+      <div id="saveNote" style="margin-top:12px;line-height:1.6"></div>
+    </div>
+  </aside>
+  <main class="main" id="main"></main>
+</div>
+<div id="acct" class="acct"></div>
+<div id="authModal" class="modal">
+  <div class="modal-card">
+    <button class="auth-close" onclick="closeAuth()">×</button>
+    <h3 id="authTitle">Sign in</h3>
+    <p class="sub">Save your progress across devices and unlock the AI tutor. Free — your data stays yours.</p>
+    <input id="authEmail" type="email" placeholder="you@example.com" autocomplete="email">
+    <input id="authPw" type="password" placeholder="password" autocomplete="current-password">
+    <div class="auth-err" id="authErr"></div>
+    <button class="auth-submit" id="authSubmit" onclick="submitAuth()">Sign in</button>
+    <div class="auth-toggle" id="authToggle"></div>
+    <div class="auth-social">Social / SSO sign-in — coming soon</div>
+  </div>
+</div>
+<div id="configModal" class="modal">
+  <div class="modal-card">
+    <button class="auth-close" onclick="closeConfig()">×</button>
+    <h3>Connection settings</h3>
+    <p class="sub">Paste these once — they're saved in this browser and survive future app updates. Both come from your Supabase project.</p>
+    <label class="cfg-label">Project URL <span>Supabase → Connect → NEXT_PUBLIC_SUPABASE_URL</span></label>
+    <input id="cfgUrl" type="text" placeholder="https://xxxxxxxx.supabase.co" autocomplete="off" spellcheck="false">
+    <label class="cfg-label">Publishable key <span>Supabase → Settings → API Keys</span></label>
+    <input id="cfgKey" type="text" placeholder="sb_publishable_..." autocomplete="off" spellcheck="false">
+    <div class="auth-err" id="cfgErr"></div>
+    <button class="auth-submit" onclick="saveConfig()">Save &amp; reload</button>
+    <div class="auth-social">The tutor's function URL is built from these automatically.</div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* ============================================================
+   PySEC ACADEMY — engine + curriculum
+   ============================================================ */
+
+/* ---------- Pyodide loader (graceful) ---------- */
+let pyodide=null, pyReady=false, pyFailed=false;
+async function bootPython(){
+  try{
+    const s=document.createElement('script');
+    s.src='https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js';
+    await new Promise((res,rej)=>{s.onload=res;s.onerror=rej;document.head.appendChild(s);});
+    pyodide = await loadPyodide({indexURL:'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/'});
+    pyReady=true;
+    setEngine('ok','Python ready');
+  }catch(e){
+    pyFailed=true;
+    setEngine('warn','Browser engine offline — IDE mode');
+    console.warn('Pyodide failed to load:',e);
+  }
+}
+function setEngine(kind,txt){
+  const dot=document.getElementById('engineDot'), st=document.getElementById('engineState');
+  st.textContent=txt;
+  dot.style.background = kind==='ok'?'var(--green)':kind==='warn'?'var(--red)':'var(--amber)';
+}
+
+/* run user python in a fresh namespace, capture stdout + return a var reader */
+function runPy(userCode){
+  pyodide.globals.set('_SRC', userCode);
+  pyodide.runPython(`
+import sys, io, traceback
+_ns = {}
+_buf = io.StringIO()
+_old = sys.stdout
+sys.stdout = _buf
+_err = None
+try:
+    exec(compile(_SRC, '<lab>', 'exec'), _ns, _ns)
+except Exception:
+    _err = traceback.format_exc()
+finally:
+    sys.stdout = _old
+`);
+  const out = pyodide.runPython('_buf.getvalue()');
+  const err = pyodide.runPython('_err');
+  const ns  = pyodide.globals.get('_ns');
+  const getVar = (name)=>{
+    try{ if(ns.has && ns.has(name)){ const v=ns.get(name); return (v&&v.toJs)?v.toJs():v; } }catch(e){}
+    return undefined;
+  };
+  return {out:out||'', err, getVar};
+}
+
+/* ============================================================
+   CURRICULUM
+   ============================================================ */
+const TRACKS = [
+ {name:'Foundations · Analyst Python', lessons:[
+
+  /* ---- 0 ---- */
+  {id:'f0', title:'First Contact', why:'Every tool you build starts by turning raw evidence into a readable line a human can act on.',
+   mode:'py',
+   concept:`
+   <p>Python is just a set of instructions the computer runs top to bottom. For a defender, the very first skill is taking pieces of evidence — an IP, a username, a count — and assembling a clear <b>alert line</b>.</p>
+   <h3>Three ideas you'll use forever</h3>
+   <ul>
+     <li><b>Variables</b> store a value under a name: <code>src_ip = "10.0.0.5"</code></li>
+     <li><b>print()</b> writes text to the screen (your console output)</li>
+     <li><b>f-strings</b> drop variables into text: <code>f"from {src_ip}"</code> — note the <code>f</code> before the quote</li>
+   </ul>
+   <div class="diagram"><span class="hl2">evidence</span>            <span class="hl">assembled alert</span>
+src_ip   = 10.0.0.5   ─┐
+username = admin      ─┼──▶  [ALERT] 7 failed logins for admin from 10.0.0.5
+attempts = 7         ─┘</div>`,
+   reason:`If someone handed you an IP, a username, and a failure count and said "warn me," you'd instinctively write <b>one sentence</b> weaving all three together. Hold each fact in its own name, then compose them into a line — that's the whole task. The moment you need to drop a value into the middle of text, that's your cue to reach for an <b>f-string</b>.`,
+   plan:[
+     "Give each piece of evidence its own name — the <b>source IP</b>, the <b>username</b>, and the <b>number of attempts</b> — so you can refer to them later.",
+     "Assemble those three into a <b>single alert line</b>, dropping each value into the right spot in the sentence.",
+     "Print that line."
+   ],
+   task:`Create three variables — <code>src_ip = "10.0.0.5"</code>, <code>username = "admin"</code>, <code>attempts = 7</code> — then print exactly:<br><code>[ALERT] 7 failed logins for admin from 10.0.0.5</code>`,
+   wrapup:`You stored three facts in named boxes — <code>src_ip</code>, <code>username</code>, <code>attempts</code>. The f-string then built <b>one line</b> by substituting each box's value where its <code>{name}</code> sits: the <code>f</code> is the switch that turns <code>{attempts}</code> from literal text into "drop the value of attempts here." <code>print</code> sent the finished line to the screen. The idea: variables <b>hold</b> values, the f-string <b>composes</b> them into human-readable output.`,
+   breakit:{ do:"Set attempts = 0 and change nothing else, then Run.", predict:"Before you run: does the alert still make sense? What reads wrong about it?", reveal:"It prints '0 failed logins' — true, but noise. Real alerting stays silent on zero-count events. One guard (if attempts > 0) is the line that turns a script into a tool that only speaks when it matters." },
+   refs:{cheat:`<b>Variables</b> store a value under a name: <code>ip = "10.0.0.5"</code>.<br>
+<b>print(x)</b> writes x to the console.<br>
+<b>f-strings</b> drop variables into text — the <code>f</code> before the opening quote is required:<br>
+<code>print(f"source: {ip}")</code> &nbsp;→&nbsp; <code>source: 10.0.0.5</code><br>
+Anything inside <code>{ }</code> is swapped for that variable's value; text outside the braces stays exactly as written.`,
+     links:[{label:"Real Python: f-strings",url:"https://realpython.com/python-f-strings/"}]},
+   hints:[
+     "An f-string starts with f right before the quote: f\"...\". Anything inside {curly braces} gets swapped for that variable's value.",
+     "You want all three variables in one printed line, in this order: attempts, then username, then src_ip.",
+     "Skeleton: print(f\"[ALERT] {attempts} failed logins for {username} from {src_ip}\") — match the spacing exactly."
+   ],
+   starter:`# Store the evidence in variables
+src_ip = "10.0.0.5"
+username = "admin"
+attempts = 7
+
+# Build one alert line with an f-string:
+print(...)`,
+   solution:`src_ip = "10.0.0.5"
+username = "admin"
+attempts = 7
+
+print(f"[ALERT] {attempts} failed logins for {username} from {src_ip}")`,
+   check:(ctx)=>{
+     const want="[ALERT] 7 failed logins for admin from 10.0.0.5";
+     if(ctx.out.trim()===want) return{pass:true,msg:"Clean alert line — exactly what a SIEM row would show."};
+     return{pass:false,msg:`Not matching yet. I expected this exact line:\n${want}\nYou printed:\n${ctx.out.trim()||"(nothing)"}`};
+   }},
+
+  /* ---- 1 ---- */
+  {id:'f1', title:'Hashing & Integrity', why:'Hashes prove a file wasn\'t tampered with — the backbone of integrity checks, malware IDs, and password storage (Security+ crypto domain).',
+   mode:'py',
+   concept:`
+   <p>A <b>hash</b> is a fixed-length fingerprint of data. Change one byte and the fingerprint changes completely. That's why we compare hashes to detect tampering.</p>
+   <h3>hashlib</h3>
+   <p>Python ships with <code>hashlib</code>. You feed it <b>bytes</b> (note the <code>b"..."</code> or <code>.encode()</code>) and ask for a hex digest:</p>
+   <div class="diagram">import hashlib
+digest = hashlib.sha256(<span class="hl2">b"some data"</span>).hexdigest()
+# -> <span class="hl">'a1b2c3...'</span>  (64 hex chars for SHA-256)</div>
+   <p>Compare the fresh digest to a <b>known-good</b> value. Equal → intact. Different → tampered.</p>`,
+   reason:`How would you check a file wasn't altered without reading every byte? You'd want a short <b>signature</b> you can compare at a glance — change one byte and the signature changes completely. That felt need is exactly what a hash gives you, so "prove this wasn't tampered with" is your cue to reach for <code>hashlib</code>. The only decision left: does my fresh signature <b>equal</b> the trusted one?`,
+   plan:[
+     "Turn <code>data</code> into its <b>fingerprint</b> (a hash) and hold onto it.",
+     "Compare that fingerprint against the <b>known-good</b> one — they either match or they don't.",
+     "Print the verdict based on that comparison."
+   ],
+   task:`A file's known-good SHA-256 is stored in <code>known_good</code>. Hash the <code>data</code> bytes with SHA-256, and print <code>INTACT</code> if it matches the known-good hash, or <code>TAMPERED</code> if not.`,
+   wrapup:`<code>hashlib.sha256(data)</code> ran your bytes through a one-way math function that always returns the same 64-character fingerprint for the same input — and a wildly different one if a single byte changes. <code>.hexdigest()</code> formatted that fingerprint as readable hex. The <code>if digest == known_good:</code> is a plain <b>string comparison</b> — two fingerprints either match exactly or they don't, there's no "close." That equality check <b>is</b> the whole integrity test.`,
+   breakit:{ do:"Add one trailing space inside data (end it with 'v1 ') and re-run.", predict:"Will the hash change a little, or a lot?", reveal:"Completely — that's the avalanche effect. One invisible byte flips the entire digest. It's why a single altered byte is instantly detectable, and why you can never guess 'close' to a hash." },
+   refs:{cheat:`<b>bytes vs text:</b> <code>b"..."</code> is bytes; <code>"text".encode()</code> turns text into bytes. hashlib needs bytes.<br>
+<b>Make a fingerprint:</b> <code>hashlib.sha256(data).hexdigest()</code> → 64 hex characters.<br>
+<b>Compare:</b> hashes are just strings, so <code>if digest == known_good:</code> works.<br>
+Same input always gives the same hash; one byte different gives a completely different hash.`,
+     links:[{label:"Real Python: hashlib",url:"https://realpython.com/ref/stdlib/hashlib/"}]},
+   hints:[
+     "hashlib works on bytes. `data` is already bytes (see the b\"...\"), so pass it straight in — no .encode() needed here.",
+     "Ask for the fingerprint as text with .hexdigest(): hashlib.sha256(data).hexdigest()",
+     "Save that to a variable, then use if/else to compare it to known_good and print INTACT or TAMPERED."
+   ],
+   starter:`import hashlib
+
+data = b"DSUSD-payroll-2026-Q1.csv contents v1"
+known_good = "796b72eb5b69a4633d73e9a0fac6008322a4fdab8c414f784cd0445755c8d05e"
+
+# 1) compute the sha256 hex digest of data
+# 2) compare to known_good and print INTACT or TAMPERED
+`,
+   solution:`import hashlib
+
+data = b"DSUSD-payroll-2026-Q1.csv contents v1"
+known_good = "796b72eb5b69a4633d73e9a0fac6008322a4fdab8c414f784cd0445755c8d05e"
+
+digest = hashlib.sha256(data).hexdigest()
+if digest == known_good:
+    print("INTACT")
+else:
+    print("TAMPERED")`,
+   check:(ctx)=>{
+     const o=ctx.out.trim().toUpperCase();
+     if(o.includes("INTACT")&&!o.includes("TAMPERED")) return{pass:true,msg:"Correct — the digest matches, so the file is intact. Try changing one character in `data` and re-run to watch it flip to TAMPERED."};
+     if(o.includes("TAMPERED")) return{pass:false,msg:"You printed TAMPERED, but the sample data actually matches known_good. Check that you're hashing `data` with sha256 and comparing the hexdigest."};
+     return{pass:false,msg:"No verdict printed. Compute hashlib.sha256(data).hexdigest() and compare it to known_good."};
+   }},
+
+  /* ---- 2 ---- */
+  {id:'f2', title:'Log Triage with Regex', why:'This is the SOC bread-and-butter: pull attacker IPs out of thousands of log lines and rank the noisiest offenders automatically.',
+   mode:'py',
+   concept:`
+   <p>Logs are just lines of text. Your job: scan each line, pull out the interesting part (an IP), and count how often each shows up.</p>
+   <h3>Two tools</h3>
+   <ul>
+     <li><b>Regex</b> (<code>re</code> module) finds patterns. <code>re.findall(pattern, text)</code> returns every match.</li>
+     <li><b>Counter</b> (from <code>collections</code>) tallies how many times each item appears.</li>
+   </ul>
+   <div class="diagram">"Failed password for admin from <span class="hl">10.0.0.5</span> port 51044"
+                                    │
+        re.findall(r"from (\\d+\\.\\d+\\.\\d+\\.\\d+)")
+                                    ▼
+                            <span class="hl">10.0.0.5</span>   ──▶ Counter ──▶ {'10.0.0.5': 3, ...}</div>
+   <p>The pattern <code>\\d+\\.\\d+\\.\\d+\\.\\d+</code> means "digits · dot" four times — an IPv4 address. The parentheses <code>( )</code> capture just the IP.</p>`,
+   reason:`Picture doing this by hand: you'd skim each line, and every time you spotted a failed login you'd <b>jot the IP on a notepad</b> — then count the tally marks and circle whoever showed up a lot. Two instincts fall out of that. "Find every failed-login IP" is a search-for-a-pattern job → reach for <code>re.findall</code>. "How many times does each appear" is counting → reach for <code>Counter</code>. Those two nouns — <b>the list you jotted</b> and <b>the tally</b> — are the two variables your solution needs.`,
+   plan:[
+     "Scan the log and pull out <b>every IP from a failed-login line</b>. You'll end up holding a list of them — duplicates and all.",
+     "That list repeats, so build a <b>tally</b> of how many times each IP shows up.",
+     "Walk the tally and print only the IPs whose count <b>crossed your threshold</b>."
+   ],
+   task:`From the <code>log</code>, find every IP that appears in a <b>"Failed password"</b> line, count them, and print each IP that failed <b>3 or more times</b> (one per line). The two offenders are <code>10.0.0.5</code> and <code>45.83.12.7</code>.`,
+   wrapup:`<code>re.findall(pattern, log)</code> scanned every line and returned a <b>list</b> of just the captured IPs — the parentheses in the pattern are what say "collect only this part." And that <code>\\S+</code> just before the IP is a stand-in for the <b>username</b>: <code>\\S</code> means "any non-space character" and <code>+</code> means "one or more," so <code>\\S+</code> matches <b>one whole word</b> — the username you step over on the way to the IP. It has no parentheses, so it's matched but <b>not kept</b>; only the IP is captured. <code>Counter(ips)</code> turned that list into a <b>tally</b>: each unique IP paired with how many times it appeared. Then <code>for ip, n in counts.items():</code> walks that tally one pair at a time — the loop <b>creates</b> <code>ip</code> and <code>n</code> fresh each lap and pours the next IP-and-count into them (<code>.items()</code> is what hands you both halves, not just the IP). <code>if n >= 3:</code> keeps only the noisy ones. In plain English: "for each IP-and-count pair, if the count is 3 or more, print the IP."`,
+   breakit:{ do:"Change n >= 3 to n >= 1 and re-run.", predict:"Which new IP appears — and is one failed login worth alerting on?", reveal:"198.51.100.23 shows up with its single failure. One failed SSH login is background noise on any internet-facing host; alerting on it would bury you. That threshold is the exact false-positive vs false-negative dial every detection engineer tunes." },
+   refs:{cheat:`<b>The <code>re</code> module</b> finds text patterns — <code>import re</code> first.<br>
+<b>Find every match:</b> <code>re.findall(pattern, text)</code> → a list.<br>
+<b>Raw strings:</b> write patterns as <code>r"..."</code> so Python doesn't eat the backslashes.<br>
+<b>Building blocks:</b><br>
+&nbsp;&nbsp;<code>\\d</code> a digit &nbsp;&nbsp; <code>\\d+</code> one or more digits<br>
+&nbsp;&nbsp;<code>\\.</code> a literal dot &nbsp;&nbsp; <code>.</code> any character<br>
+&nbsp;&nbsp;<code>\\s</code> whitespace &nbsp;&nbsp; <code>\\S</code> non-whitespace<br>
+&nbsp;&nbsp;<code>+</code> one or more of the previous &nbsp;&nbsp; <code>( )</code> capture just this part<br>
+<b>Read it together:</b> <code>r"from (\\d+\\.\\d+\\.\\d+\\.\\d+)"</code> = the word <i>from</i>, a space, then <b>capture</b> four dot-separated number groups — an IP.<br>
+<b>Count duplicates:</b> <code>from collections import Counter</code> → <code>Counter(list)</code> gives <code>{item: count}</code>; loop it with <code>for item, n in counts.items():</code><br>
+<b>Tip:</b> paste one log line into regex101 and build the pattern piece by piece — it highlights matches live as you type.`,
+     links:[{label:"Real Python: Regexes (Part 1)",url:"https://realpython.com/regex-python/"},{label:"Real Python: re module",url:"https://realpython.com/ref/stdlib/re/"}]},
+   hints:[
+     "re.findall(pattern, log) returns a list of every match — start there.",
+     "Wrap the IP part in parentheses to capture just it, and anchor on the failed-login text: r\"Failed password for \\S+ from (\\d+\\.\\d+\\.\\d+\\.\\d+)\"",
+     "Feed that list to Counter(...), then loop `for ip, n in counts.items():` and print ip only when n >= 3."
+   ],
+   starter:`import re
+from collections import Counter
+
+log = """Jan 14 09:15:01 sshd[2011]: Failed password for admin from 10.0.0.5 port 51044 ssh2
+Jan 14 09:15:03 sshd[2012]: Accepted password for jdoe from 10.0.0.9 port 51050 ssh2
+Jan 14 09:15:07 sshd[2013]: Failed password for root from 45.83.12.7 port 40122 ssh2
+Jan 14 09:15:09 sshd[2014]: Failed password for admin from 10.0.0.5 port 51061 ssh2
+Jan 14 09:15:12 sshd[2015]: Failed password for root from 45.83.12.7 port 40130 ssh2
+Jan 14 09:15:14 sshd[2016]: Failed password for guest from 45.83.12.7 port 40141 ssh2
+Jan 14 09:15:20 sshd[2017]: Failed password for admin from 10.0.0.5 port 51070 ssh2
+Jan 14 09:15:25 sshd[2018]: Accepted password for admin from 10.0.0.5 port 51080 ssh2
+Jan 14 09:15:31 sshd[2019]: Failed password for root from 198.51.100.23 port 33000 ssh2"""
+
+# 1) find IPs from "Failed password" lines only
+# 2) count them
+# 3) print IPs with count >= 3
+`,
+   solution:`import re
+from collections import Counter
+
+log = """Jan 14 09:15:01 sshd[2011]: Failed password for admin from 10.0.0.5 port 51044 ssh2
+Jan 14 09:15:03 sshd[2012]: Accepted password for jdoe from 10.0.0.9 port 51050 ssh2
+Jan 14 09:15:07 sshd[2013]: Failed password for root from 45.83.12.7 port 40122 ssh2
+Jan 14 09:15:09 sshd[2014]: Failed password for admin from 10.0.0.5 port 51061 ssh2
+Jan 14 09:15:12 sshd[2015]: Failed password for root from 45.83.12.7 port 40130 ssh2
+Jan 14 09:15:14 sshd[2016]: Failed password for guest from 45.83.12.7 port 40141 ssh2
+Jan 14 09:15:20 sshd[2017]: Failed password for admin from 10.0.0.5 port 51070 ssh2
+Jan 14 09:15:25 sshd[2018]: Accepted password for admin from 10.0.0.5 port 51080 ssh2
+Jan 14 09:15:31 sshd[2019]: Failed password for root from 198.51.100.23 port 33000 ssh2"""
+
+ips = re.findall(r"Failed password for \\S+ from (\\d+\\.\\d+\\.\\d+\\.\\d+)", log)
+counts = Counter(ips)
+for ip, n in counts.items():
+    if n >= 3:
+        print(ip)`,
+   check:(ctx)=>{
+     const o=ctx.out.trim();
+     const has5=o.includes("10.0.0.5"), has45=o.includes("45.83.12.7"), hasNoise=o.includes("198.51.100.23")||o.includes("10.0.0.9");
+     if(has5&&has45&&!hasNoise) return{pass:true,msg:"Nailed it — you isolated the two brute-force sources and filtered out the noise. This exact pattern scales to millions of lines."};
+     if(hasNoise) return{pass:false,msg:"You're including IPs that shouldn't be there. Only count 'Failed password' lines, and only print those with count >= 3."};
+     return{pass:false,msg:"Expected both 10.0.0.5 and 45.83.12.7. Make sure your regex captures the IP after 'from' and you're filtering count >= 3."};
+   }},
+
+  /* ---- 3 ---- */
+  {id:'f3', title:'Encoding & Decoding', why:'Attackers hide payloads in Base64 and hex constantly. Decoding them by hand is slow — a two-line script does it instantly.',
+   mode:'py',
+   concept:`
+   <p><b>Encoding is not encryption.</b> Base64 and hex just repackage bytes so they survive being pasted into text — anyone can reverse them. You'll see Base64 in phishing attachments, malware configs, and CTF challenges.</p>
+   <div class="diagram"><span class="hl2">YWNjZXNzIGdyYW50ZWQ=</span>  ──base64 decode──▶  <span class="hl">access granted</span></div>
+   <p>The <code>base64</code> module decodes to <b>bytes</b>; call <code>.decode()</code> to get readable text:</p>
+   <div class="diagram">import base64
+raw = base64.b64decode(<span class="hl2">"YWNjZXNz"</span>)   # -> bytes
+text = raw.decode()                    # -> str</div>`,
+   reason:`You've got a scrambled-looking string and a hunch it's hiding something. You're not cracking encryption — you're just <b>un-repackaging</b> it, the way you'd unzip a file. "This looks like Base64 — what does it say?" is your cue to reach for <code>base64.b64decode</code>. The one gotcha to hold in mind: you get <b>raw bytes</b> back, and bytes aren't text until you decode them.`,
+   plan:[
+     "Reverse the Base64 <code>payload</code> back into <b>raw bytes</b>.",
+     "Turn those bytes into <b>readable text</b>.",
+     "Print the hidden message."
+   ],
+   task:`A suspicious string <code>payload</code> was pulled from network traffic. Base64-decode it and <code>print</code> the hidden message.`,
+   wrapup:`<code>base64.b64decode(payload)</code> reversed the Base64 packaging and handed back <b>raw bytes</b> — the original data, but not yet "text" as far as Python is concerned. <code>.decode()</code> interpreted those bytes as characters, giving you a readable string, which <code>print</code> showed. The subtle point: decode is <b>not</b> decrypt — you just un-wrapped something anyone could un-wrap, and bytes only become text once you <code>.decode()</code> them.`,
+   breakit:{ do:"Corrupt the payload: decode base64.b64decode(payload + 'X') instead.", predict:"Clean error, or silent garbage out?", reveal:"It throws — base64 has structure, so many corruptions get caught. But encoding is not integrity: an attacker can change the real content and re-encode cleanly. Encoding hides from the eye, not from tampering — that's hashing's job." },
+   refs:{cheat:`<b>Encoding is not encryption</b> — it just repackages bytes, and anyone can reverse it.<br>
+<b>Base64 decode:</b> <code>base64.b64decode(s)</code> → bytes, then <code>.decode()</code> → text.<br>
+<b>bytes ↔ text:</b> <code>.decode()</code> goes bytes→text; <code>.encode()</code> goes text→bytes.<br>
+<b>Hex works the same way:</b> <code>bytes.fromhex("48656c6c6f")</code> → bytes; <code>data.hex()</code> → a hex string.`,
+     links:[{label:"Real Python: base64",url:"https://realpython.com/ref/stdlib/base64/"}]},
+   hints:[
+     "The base64 module has b64decode(). Give it the payload string; it hands back bytes.",
+     "Turn those bytes into readable text with .decode(): base64.b64decode(payload).decode()",
+     "Wrap that in print() to see the hidden message."
+   ],
+   starter:`import base64
+
+payload = "YWNjZXNzIGdyYW50ZWQ6IHBpdm90IHRvIDEwLjAuMC40MiAtLSByb3RhdGUgY3JlZHMgbm93"
+
+# decode the base64 payload to readable text and print it
+`,
+   solution:`import base64
+
+payload = "YWNjZXNzIGdyYW50ZWQ6IHBpdm90IHRvIDEwLjAuMC40MiAtLSByb3RhdGUgY3JlZHMgbm93"
+
+message = base64.b64decode(payload).decode()
+print(message)`,
+   check:(ctx)=>{
+     if(ctx.out.toLowerCase().includes("pivot to 10.0.0.42")) return{pass:true,msg:"Decoded — you just read an attacker's next move out of raw traffic. Same technique reverses hex with bytes.fromhex()."};
+     return{pass:false,msg:"Not decoded yet. Use base64.b64decode(payload).decode() and print the result."};
+   }},
+
+  {id:'f4', title:'Layered Decoding', why:'Attackers rarely encode once — malware and CTF payloads stack Base64 over hex over compression to dodge scanners. Peeling layers methodically is core analyst work.',
+   mode:'py',
+   concept:`
+   <p>Attackers rarely encode just once. To slip past scanners and confuse anyone skimming logs, they <b>stack</b> layers — Base64 wrapped around hex wrapped around compression. Peel one and you don't get the message; you get the next wrapper.</p>
+   <h3>The skill: decode, then look</h3>
+   <p>After each decode, stop and ask: <b>is this readable, or is it another encoding?</b></p>
+   <ul>
+     <li><b>Base64</b> looks like a mix of <code>A-Z a-z 0-9 + /</code>, often ending in <code>=</code>.</li>
+     <li><b>Hex</b> looks like pairs of <code>0-9 a-f</code> only, and its length is always even.</li>
+   </ul>
+   <div class="diagram">payload  <span class="hl2">──b64 decode──▶</span>  "626561636f6e..."   (that's <span class="hl">hex</span>, not words!)
+                                 │
+                       <span class="hl2">──bytes.fromhex──▶</span>  beacon home: c2 ...</div>
+   <p>Two tools do the peeling: <code>base64.b64decode(s)</code> for the outer layer, and <code>bytes.fromhex(s)</code> to turn a hex string back into bytes.</p>`,
+   reason:`Imagine unwrapping a parcel and finding... another wrapped parcel inside. That's layered encoding. So when you decode once and get gibberish that <b>still isn't words</b>, don't assume you failed — assume there's another layer. The tell here: your first decode returns pairs of <code>0-9 a-f</code>. "That's hex" is your cue to reach for <code>bytes.fromhex</code>. The instinct to build: <b>decode → inspect → decode again</b>, until it reads like English.`,
+   plan:[
+     "Peel the <b>outer Base64</b> layer off the payload — but don't expect the message yet; look closely at what you get.",
+     "Notice that result is a <b>hex string</b>, and turn it back into bytes with hex decoding.",
+     "Turn those bytes into <b>readable text</b> and print the hidden message."
+   ],
+   task:`This payload is <b>double-wrapped</b>: Base64 on the outside, hex on the inside. Peel both layers and <code>print</code> the hidden message.`,
+   starter:`import base64
+
+payload = "NjI2NTYxNjM2ZjZlMjA2ODZmNmQ2NTNhMjA2MzMyMjA2MTc0MjAzMTM4MzUyZTMyMzIzMDJlMzEzMDMxMmUzNDM3MjA2ZjZlMjA3MDZmNzI3NDIwMzgzNDM0MzM="
+
+# 1) base64-decode the payload  -> you'll get a HEX string (not the message yet!)
+# 2) hex-decode that string     -> bytes.fromhex(...)
+# 3) turn the bytes into text and print it
+`,
+   solution:`import base64
+
+payload = "NjI2NTYxNjM2ZjZlMjA2ODZmNmQ2NTNhMjA2MzMyMjA2MTc0MjAzMTM4MzUyZTMyMzIzMDJlMzEzMDMxMmUzNDM3MjA2ZjZlMjA3MDZmNzI3NDIwMzgzNDM0MzM="
+
+hex_layer = base64.b64decode(payload).decode()   # outer layer off -> a hex string
+raw = bytes.fromhex(hex_layer)                    # inner layer off -> raw bytes
+message = raw.decode()                            # bytes -> text
+print(message)`,
+   wrapup:`Two peels. <code>base64.b64decode(payload).decode()</code> stripped the <b>outer</b> Base64 and handed you a string — but it was pairs of <code>0-9 a-f</code>, a dead giveaway for <b>hex</b>. <code>bytes.fromhex(hex_layer)</code> reversed that <b>inner</b> layer back into raw bytes, and <code>.decode()</code> turned those bytes into readable text. The real lesson: layered obfuscation comes apart <b>one wrapper at a time</b>, and the trick is to <b>inspect after every decode</b> — the shape of what you get (hex? base64? still binary?) tells you which tool to reach for next. Attackers stack these so a payload looks like harmless noise to a quick glance; a patient analyst just keeps peeling.`,
+   hints:[
+     "Start with the outer layer: base64.b64decode(payload) gives bytes, then .decode() makes it a string. Print that and look — it's all 0-9 and a-f.",
+     "That string is hex. bytes.fromhex(that_string) turns hex text back into raw bytes.",
+     "Finally .decode() those bytes into text and print. The whole chain: b64decode -> fromhex -> decode."
+   ],
+   breakit:{ do:"Comment out the hex step and just print the result of the base64 decode.", predict:"Will it be the message, or something else?", reveal:"You'll see the raw hex string (626561636f6e...) — the intermediate layer. That's exactly what an attacker counts on: a lazy analyst decodes once, sees 'gibberish', and gives up. The message was one more peel away." },
+   refs:{cheat:`<b>base64:</b> <code>base64.b64decode(s)</code> -> bytes, then <code>.decode()</code> -> text.<br>
+<b>hex:</b> <code>bytes.fromhex("626561...")</code> -> bytes; the reverse is <code>data.hex()</code>.<br>
+<b>Spot the layer:</b> hex = pairs of <code>0-9 a-f</code>, even length. base64 = <code>A-Z a-z 0-9 + /</code>, often ends in <code>=</code>.<br>
+<b>Rule of thumb:</b> decode, then LOOK — if it still isn't words, decode again.`,
+     links:[{label:"Real Python: base64",url:"https://realpython.com/ref/stdlib/base64/"},{label:"Real Python: stdlib reference",url:"https://realpython.com/ref/stdlib/"}]},
+   check:(ctx)=>{
+     const o=ctx.out.toLowerCase();
+     if(o.includes("185.220.101.47") && o.includes("8443")) return{pass:true,msg:"Peeled both layers — you read a C2 beacon out of double-wrapped data. That decode-inspect-decode loop is exactly how real payloads come apart."};
+     if(/[0-9a-f]{20,}/.test(ctx.out)) return{pass:false,msg:"You stopped one layer early — that long run of 0-9a-f is the HEX layer. Feed it to bytes.fromhex(...), then .decode() to reveal the message."};
+     return{pass:false,msg:"Not there yet. Peel it in two steps: base64.b64decode(payload).decode() gives a hex string, then bytes.fromhex(...).decode() gives the message."};
+   }},
+ ]},
+
+ {name:'Applied · Networks & APIs', lessons:[
+
+  /* ---- ide: requests ---- */
+  {id:'a0', title:'HTTP Recon with requests', why:'Almost every modern attack surface is an API. Knowing how to send an HTTP request and read the response is the entry point to web/API security testing.',
+   mode:'ide',
+   concept:`
+   <p>The <code>requests</code> library sends HTTP like a browser would, but from your script. For recon you care about three things in the response: the <b>status code</b> (200 = OK, 403 = forbidden, 500 = server error), the <b>headers</b> (they leak server tech), and the <b>body</b>.</p>
+   <div class="diagram">r = requests.get("https://api.github.com")
+r.status_code   ──▶ <span class="hl">200</span>
+r.headers["Server"] ──▶ <span class="hl">GitHub.com</span>
+r.json()        ──▶ parsed response as a Python dict</div>
+   <p><b>Ethics first:</b> only send requests to systems you own or are explicitly authorized to test. Here we hit a public API that's built to be probed.</p>`,
+   reason:`Before you can inspect a target, you have to <b>talk to it</b> — send a message and catch what it says back. That round trip is the whole game: "hit this URL and let me see the response" is your cue to reach for <code>requests.get</code>. Once you're holding the <b>response</b>, everything you care about — the status code, the headers — is just an attribute hanging off it.`,
+   plan:[
+     "Send a GET request to the target and hold onto the <b>response</b> it sends back.",
+     "From that response, pull the <b>status code</b> and the <b>Server header</b>.",
+     "Print both so you can see what the target revealed."
+   ],
+   task:`In your real IDE: install requests (<code>pip install requests</code>), then GET <code>https://api.github.com</code>, print the status code, and print the <code>Server</code> header. The "Ask the Tutor" button can review your code.`,
+   wrapup:`<code>requests.get(url)</code> sent a real HTTP request and waited for the reply, handing you a single <b>response object</b> that bundles everything the server said. From that one object you read <code>.status_code</code> (the numeric verdict) and <code>.headers.get("Server")</code> (what tech answered). The pattern: make <b>one</b> request, then inspect its pieces — they all hang off that one response variable.`,
+   breakit:{ do:"In your IDE, point the URL at https://api.github.com/nope-does-not-exist and run.", predict:"What status code comes back — and does requests raise an error, or keep going?", reveal:"You get 404, and requests does NOT raise — it returns the response happily. Classic gotcha: a script that only reads the body silently swallows failures. Add resp.raise_for_status() (or check resp.ok) so your recon tools notice when a target says no." },
+   refs:{cheat:`<b>Install once:</b> <code>pip install requests</code><br>
+<b>Send a request:</b> <code>r = requests.get(url)</code><br>
+<b>Read the response:</b><br>
+&nbsp;&nbsp;<code>r.status_code</code> → a number (200 ok, 403 forbidden, 404 missing)<br>
+&nbsp;&nbsp;<code>r.headers.get("Server")</code> → one header, safely<br>
+&nbsp;&nbsp;<code>r.text</code> → body as text &nbsp;&nbsp; <code>r.json()</code> → body parsed into a dict<br>
+<b>Fail loudly:</b> <code>r.raise_for_status()</code> makes it error on 4xx/5xx instead of pretending everything worked.`,
+     links:[{label:"Real Python: Requests guide",url:"https://realpython.com/python-requests/"}]},
+   hints:[
+     "requests.get(url) hands back a response object — you already have the call in the starter.",
+     "resp.status_code is the number (200 = OK). resp.headers acts like a dict, so resp.headers.get(\"Server\") is safe even if the header is missing.",
+     "This one needs the real internet: download the .py and run `python a0.py` in your IDE. If it errors on import, run pip install requests first."
+   ],
+   starter:`import requests
+
+TARGET = "https://api.github.com"
+
+# 1) send a GET request to TARGET and keep the response in a variable called resp
+resp = ...
+
+# 2) print the status code         (it's a number that lives on resp)
+
+
+# 3) print the "Server" header      (resp.headers can .get it for you)
+
+`,
+   solution:`import requests
+
+resp = requests.get("https://api.github.com", timeout=10)
+print("Status:", resp.status_code)
+print("Server:", resp.headers.get("Server"))
+
+# bonus: the body is JSON — a map of every API endpoint
+data = resp.json()
+print("Endpoints discovered:", len(data))`,
+   check:(ctx)=>{
+     const code=ctx.code.replace(/#.*$/gm,'');   // ignore comments — grade real code only
+     const hasGet=/requests\.get\s*\(/.test(code);
+     const hasStatus=/\.status_code/.test(code);
+     const hasServer=/\.headers\s*(\.\s*get\s*\(|\[)/.test(code);
+     if(!hasGet) return{pass:false,msg:"Start with the request itself: response = requests.get(target). Everything else reads from that response, so nothing works until you have it."};
+     if(!hasStatus) return{pass:false,msg:"The request is there ✓. Now print the status code — it lives on the response as response.status_code (a number like 200)."};
+     if(!hasServer) return{pass:false,msg:"Status code ✓. One more: print the Server header with response.headers.get(\"Server\")."};
+     return{pass:true,msg:"All three pieces are in place. This is real network code, so run it in Cursor or VS Code (Download .py, then `python a0.py`) — you should see a 200 and GitHub.com as the Server. Ask the Tutor if it errors."};
+   }},
+ ]},
+
+ {name:'Supabase · Build real tooling', lessons:[
+
+  /* ---- ide: supabase ---- */
+  {id:'s0', title:'Python meets Supabase', why:'A script that finds problems is good; a script that stores its findings in a database you can query and share is a job-ready tool. That\'s the leap most analysts never make.',
+   mode:'ide',
+   concept:`
+   <p>Supabase is a hosted Postgres database with an auto-generated API in front of it. From Python you talk to it two ways: the official <code>supabase</code> client, or raw HTTP with <code>requests</code>. We'll use the client.</p>
+   <h3>The shape of it</h3>
+   <div class="diagram"><span class="hl2">your python script</span>
+        │  insert / select
+        ▼
+<span class="hl">Supabase client</span> ──▶ REST API ──▶ Postgres table  "findings"
+        ▲
+   keys live in <span class="hl2">.env</span>  (never hard-code them!)</div>
+   <h3>Secrets: the one rule that keeps you hireable</h3>
+   <p>Never paste API keys into your code. Put them in a <code>.env</code> file, load them with <code>os.environ</code>, and add <code>.env</code> to <code>.gitignore</code>. Leaked keys in public repos are one of the most common real-world breaches.</p>
+   <h3>Setup (one time, in your IDE)</h3>
+   <ul>
+     <li><code>pip install supabase python-dotenv</code></li>
+     <li>In the Supabase dashboard → SQL editor, create the table:</li>
+   </ul>
+   <div class="diagram">create table findings (
+  id bigint generated always as identity primary key,
+  source_ip text,
+  severity  text,
+  note      text,
+  found_at  timestamptz default now()
+);</div>`,
+   reason:`A script that finds a problem is useful; a script that <b>records it somewhere you can query later</b> is a tool. So the instinct is: "where do my results go to live?" → a database, via <code>insert</code> to write and <code>select</code> to read back. And the reflex that keeps you employable: the instant you touch a key or password, "this must <b>not</b> sit in my code" → pull it from the environment instead.`,
+   plan:[
+     "Connect to Supabase using <b>keys read from the environment</b> (never hard-coded), giving you a client to work through.",
+     "Write one <b>finding</b> — a suspicious IP, a severity, a note — into the table.",
+     "Read <b>all findings</b> back and print each row."
+   ],
+   task:`In your IDE, write a script that connects to Supabase using keys from <code>.env</code>, <b>inserts</b> a finding (a suspicious IP + severity + note), then <b>selects</b> all findings back and prints them. Use "Ask the Tutor" to review your version or troubleshoot errors.`,
+   wrapup:`<code>create_client(url, key)</code> opened an authenticated connection you talk <b>through</b>. <code>.table("findings").insert({...}).execute()</code> wrote one row — and note nothing actually happens until <code>.execute()</code> fires it off. <code>.select("*").execute()</code> read the rows back into <code>result.data</code>, a <b>list of dictionaries</b> (one per row), which you looped over to print. Your keys came from <code>os.environ</code>, so secrets lived in the environment, never the code. The shape: <b>connect → write → read back</b>, with <code>.execute()</code> as the "actually do it" button.`,
+   breakit:{ do:"In your IDE, insert the same finding twice, then try an insert with a misspelled column like 'serverity'.", predict:"Does the duplicate insert error? Does the typo column fail loudly or silently?", reveal:"Duplicates insert fine — no unique constraint — so findings quietly fill with repeats (real tools upsert or dedupe). The misspelled column errors straight from Postgres through the client; read that error text closely — decoding database errors is half of backend debugging." },
+   refs:{cheat:`<b>Connect:</b> <code>from supabase import create_client</code> → <code>supabase = create_client(url, key)</code><br>
+<b>Write a row:</b> <code>supabase.table("findings").insert({...}).execute()</code><br>
+<b>Read rows:</b> <code>supabase.table("findings").select("*").execute()</code> → <code>.data</code> is a list of dict rows.<br>
+<b>Secrets:</b> <code>load_dotenv()</code>, then <code>os.environ["SUPABASE_URL"]</code>. Keys live in <code>.env</code>, never in code.`,
+     links:[{label:"Real Python: os & environment variables",url:"https://realpython.com/ref/stdlib/os/"}]},
+   hints:[
+     "Two moves: supabase.table(\"findings\").insert({...}).execute() writes a row; .select(\"*\").execute() reads them back.",
+     "Keep keys out of the code — read them with os.environ[\"SUPABASE_URL\"] after load_dotenv(), so they live only in .env.",
+     "The read returns result.data, a list of dict rows. Loop over it to print each finding. Run it in your IDE against your own Supabase project."
+   ],
+   starter:`import os
+from dotenv import load_dotenv
+from supabase import create_client
+
+load_dotenv()  # reads SUPABASE_URL and SUPABASE_KEY from .env
+
+url = os.environ["SUPABASE_URL"]
+key = os.environ["SUPABASE_KEY"]
+supabase = create_client(url, key)
+
+# 1) insert a finding into the "findings" table
+# 2) select all findings and print them
+`,
+   solution:`import os
+from dotenv import load_dotenv
+from supabase import create_client
+
+load_dotenv()
+url = os.environ["SUPABASE_URL"]
+key = os.environ["SUPABASE_KEY"]
+supabase = create_client(url, key)
+
+# --- insert one finding ---
+new_finding = {
+    "source_ip": "45.83.12.7",
+    "severity": "high",
+    "note": "3 failed SSH logins in 30s — likely brute force",
+}
+supabase.table("findings").insert(new_finding).execute()
+
+# --- read them all back ---
+result = supabase.table("findings").select("*").order("found_at", desc=True).execute()
+for row in result.data:
+    print(f'[{row["severity"].upper()}] {row["source_ip"]} — {row["note"]}')`,
+   env:`# .env  (never commit this file)
+SUPABASE_URL=https://YOUR-PROJECT.supabase.co
+SUPABASE_KEY=your-anon-or-service-key`,
+   check:(ctx)=>{
+     const c=ctx.code;
+     const ins=/\.insert\s*\(/.test(c), sel=/\.select\s*\(/.test(c), env=/environ|getenv|load_dotenv/.test(c);
+     if(ins&&sel&&env) return{pass:true,msg:"That's a real tool: it writes findings to Postgres and reads them back, with keys kept out of the code. Run it in your IDE against your Supabase project. This is exactly the kind of thing to demo in an interview."};
+     let miss=[]; if(!env)miss.push("load your keys from .env (not hard-coded)"); if(!ins)miss.push("insert a finding"); if(!sel)miss.push("select the rows back");
+     return{pass:false,msg:"Almost — still need to: "+miss.join("; ")+"."};
+   }},
+ ]},
+];
+
+/* ============================================================
+   STATE + RENDER
+   ============================================================ */
+let mode='guided';
+let current=null;        // {trackIdx, lessonIdx} or 'home' or generated
+let editor=null;
+let savedCode={};        // id -> code
+let savedPlan={};        // id -> {text, shown}  (learner's own articulated approach)
+let done={};             // id -> true
+let genLesson=null;      // last AI-generated lesson
+let hintIdx=0;           // how many hints revealed for current lesson
+
+function allLessons(){ const a=[]; TRACKS.forEach((t,ti)=>t.lessons.forEach((l,li)=>a.push({...l,trackIdx:ti,lessonIdx:li}))); return a; }
+
+function renderRail(){
+  const list=document.getElementById('railList');
+  if(mode==='self'){
+    list.innerHTML=`<div class="rail-label">Your generated labs</div>`+
+      (genLesson? `<div class="lesson active"><span class="n"><span>◆</span></span>${esc(genLesson.title)}</div>`
+                : `<div style="color:var(--muted);font-size:13px;padding:6px 4px">No lab yet. Pick a topic to generate one.</div>`);
+    return;
+  }
+  let n=0, html='';
+  TRACKS.forEach((t,ti)=>{
+    html+=`<div class="track-name">${esc(t.name)}</div>`;
+    t.lessons.forEach((l,li)=>{
+      n++;
+      const active = current && current.trackIdx===ti && current.lessonIdx===li;
+      const cls=['lesson', active?'active':'', done[l.id]?'done':''].join(' ');
+      html+=`<div class="${cls}" onclick="openLesson(${ti},${li})">
+        <span class="n"><span>${n}</span></span><span>${esc(l.title)}</span></div>`;
+    });
+  });
+  list.innerHTML=html;
+}
+
+function setMode(m){
+  mode=m;
+  document.getElementById('tabGuided').classList.toggle('on',m==='guided');
+  document.getElementById('tabSelf').classList.toggle('on',m==='self');
+  renderRail();
+  if(m==='self') renderSelf();
+  else if(current && current.trackIdx!=null) openLesson(current.trackIdx,current.lessonIdx);
+  else renderHome();
+}
+
+/* ---------- HOME ---------- */
+function renderHome(){
+  current='home';
+  const total=allLessons().length;
+  document.getElementById('main').innerHTML=`
+    <div class="hero">
+      <div class="eyebrow">Job-ready Python · for people who defend things</div>
+      <h2>Most analysts can't code.<br><span class="grad">Be the one who can.</span></h2>
+      <p class="lede">Short, security-flavored Python lessons that run right here in your browser — then graduate to Cursor or VS Code. Built around what actually shows up in a SOC: hashing, log triage, decoding payloads, and shipping tools to Supabase.</p>
+      <div class="digest">SHA-256(<span class="g">your_new_skillset</span>) = 38e1…c6a4 · <span class="g">${total}</span> lessons loaded · engine warming up</div>
+      <div class="cards">
+        <div class="card" onclick="openLesson(0,0)">
+          <div class="k">Path A · structured</div>
+          <h3>Guided Track →</h3>
+          <p>Foundations, then networks/APIs, then building real tooling on Supabase. Each lesson checks your actual code.</p>
+        </div>
+        <div class="card" onclick="setMode('self')">
+          <div class="k">Path B · your call</div>
+          <h3>Self-Guided Lab →</h3>
+          <p>Type any security topic — "parse Nmap output", "detect password spraying" — and the lab builds a custom lesson on the spot.</p>
+        </div>
+      </div>
+    </div>`;
+}
+
+/* ---------- LESSON VIEW ---------- */
+function openLesson(ti,li){
+  mode='guided';
+  document.getElementById('tabGuided').classList.add('on');
+  document.getElementById('tabSelf').classList.remove('on');
+  current={trackIdx:ti,lessonIdx:li};
+  const L=TRACKS[ti].lessons[li];
+  renderLesson(L, TRACKS[ti].name);
+  renderRail();
+}
+
+/* ---------- detachable / draggable editor ("Float") ---------- */
+let floatState = (function(){ try{ const r=localStorage.getItem('pysec_float'); if(r) return JSON.parse(r); }catch(e){} return {on:false,left:null,top:null}; })();
+function saveFloatState(){ try{ localStorage.setItem('pysec_float', JSON.stringify(floatState)); }catch(e){} }
+function applyFloat(){
+  const panel=document.getElementById('solvePanel'), btn=document.getElementById('floatBtn');
+  if(!panel) return;
+  if(floatState.on){
+    panel.classList.add('floating');
+    if(floatState.left!=null && floatState.top!=null){ panel.style.left=floatState.left+'px'; panel.style.top=floatState.top+'px'; panel.style.right='auto'; }
+    else { panel.style.right='24px'; panel.style.top='84px'; panel.style.left='auto'; }
+    if(floatState.w) panel.style.width=floatState.w+'px';
+    if(floatState.h) panel.style.height=floatState.h+'px';
+    if(btn) btn.textContent='⬊ Dock';
+  } else {
+    panel.classList.remove('floating');
+    panel.style.left=panel.style.top=panel.style.right=panel.style.width=panel.style.height='';
+    if(btn) btn.textContent='⬈ Float';
+  }
+  if(editor) setTimeout(()=>editor.refresh(),30);
+}
+function toggleFloat(){
+  floatState.on=!floatState.on;
+  if(!floatState.on){ floatState.left=null; floatState.top=null; }  // recenter next time
+  saveFloatState(); applyFloat();
+}
+function setupFloat(){
+  const panel=document.getElementById('solvePanel'), head=document.getElementById('solveHead');
+  if(!head) return;
+  head.onpointerdown=(e)=>{
+    if(!floatState.on || e.target.closest('button')) return;   // only drag while floating; ignore button clicks
+    e.preventDefault();
+    const rect=panel.getBoundingClientRect();
+    const offX=e.clientX-rect.left, offY=e.clientY-rect.top, w=rect.width;
+    try{ head.setPointerCapture(e.pointerId); }catch(_){}
+    head.onpointermove=(ev)=>{
+      let x=Math.max(6, Math.min(window.innerWidth-w-6, ev.clientX-offX));
+      let y=Math.max(6, Math.min(window.innerHeight-46, ev.clientY-offY));
+      panel.style.left=x+'px'; panel.style.top=y+'px'; panel.style.right='auto';
+      floatState.left=x; floatState.top=y;
+    };
+    head.onpointerup=()=>{ try{ head.releasePointerCapture(e.pointerId); }catch(_){} head.onpointermove=null; head.onpointerup=null; saveFloatState(); };
+  };
+  // edge + corner resize handles (real-window feel from any side)
+  const MINW=320, MINH=260;
+  panel.querySelectorAll('.rz').forEach(h=>{
+    h.onpointerdown=(e)=>{
+      if(!floatState.on) return;
+      e.preventDefault(); e.stopPropagation();
+      const dir=h.dataset.rz, r=panel.getBoundingClientRect();
+      const sx=e.clientX, sy=e.clientY, x0=r.left, y0=r.top, w0=r.width, h0=r.height;
+      try{ h.setPointerCapture(e.pointerId); }catch(_){}
+      h.onpointermove=(ev)=>{
+        const dx=ev.clientX-sx, dy=ev.clientY-sy;
+        let nx=x0, ny=y0, nw=w0, nh=h0;
+        if(dir.includes('e')) nw=w0+dx;
+        if(dir.includes('s')) nh=h0+dy;
+        if(dir.includes('w')){ nw=w0-dx; nx=x0+dx; }
+        if(dir.includes('n')){ nh=h0-dy; ny=y0+dy; }
+        if(nw<MINW){ if(dir.includes('w')) nx=x0+(w0-MINW); nw=MINW; }
+        if(nh<MINH){ if(dir.includes('n')) ny=y0+(h0-MINH); nh=MINH; }
+        nw=Math.min(nw, window.innerWidth-8); nh=Math.min(nh, window.innerHeight-8);
+        nx=Math.max(4, Math.min(nx, window.innerWidth-nw-4));
+        ny=Math.max(4, Math.min(ny, window.innerHeight-nh-4));
+        panel.style.width=nw+'px'; panel.style.height=nh+'px';
+        panel.style.left=nx+'px'; panel.style.top=ny+'px'; panel.style.right='auto';
+        floatState.w=Math.round(nw); floatState.h=Math.round(nh); floatState.left=Math.round(nx); floatState.top=Math.round(ny);
+        if(editor) editor.refresh();
+      };
+      h.onpointerup=()=>{ try{ h.releasePointerCapture(e.pointerId); }catch(_){} h.onpointermove=null; h.onpointerup=null; saveFloatState(); };
+    };
+  });
+  if(window.ResizeObserver){
+    let t;
+    new ResizeObserver(()=>{
+      if(!floatState.on) return;
+      if(editor) editor.refresh();
+      const r=panel.getBoundingClientRect();
+      floatState.w=Math.round(r.width); floatState.h=Math.round(r.height);
+      clearTimeout(t); t=setTimeout(saveFloatState,300);
+    }).observe(panel);
+  }
+  applyFloat();
+}
+
+/* ---------- articulation: commit your own approach before the expert plan unlocks ---------- */
+let planNudged=false;
+function revealPlan(){
+  const L=activeLesson(); if(!L) return;
+  const box=document.getElementById('artBox'), plan=document.getElementById('planBox');
+  const txt=box?box.value.trim():'';
+  if(txt.length<8 && !planNudged){                 // encourage a real attempt, don't hard-block
+    planNudged=true;
+    const n=document.getElementById('artNudge'); if(n) n.style.display='block';
+    return;
+  }
+  savedPlan[L.id]={text:(box?box.value:''), shown:true};
+  saveProgress();
+  if(plan) plan.style.display='block';
+  const btn=document.getElementById('revealPlanBtn'); if(btn) btn.style.display='none';
+  const n=document.getElementById('artNudge'); if(n) n.style.display='none';
+  if(plan) plan.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function renderLesson(L, trackName){
+  const isIde = L.mode==='ide';
+  hintIdx=0;
+  const main=document.getElementById('main');
+  main.innerHTML=`
+    <div class="crumb">${esc(trackName||'Custom lab')} ${L.mode==='ide'?'· <span class="why">runs in your IDE</span>':'· <span class="why">runs in browser</span>'}</div>
+    <h2 class="title">${esc(L.title)}</h2>
+    <div class="whybar"><span>🎯</span><div><b>Why this matters:</b> ${L.why}</div></div>
+    <div class="concept">${L.concept}</div>
+    ${L.reason ? `<div class="reason"><div class="rh">🧠 Think it through</div>${L.reason}</div>`:''}
+    ${L.env?`<div class="ide-note"><span>🔐</span><div><b>.env file</b> (create alongside your script):<div class="diagram" style="margin:8px 0 0">${esc(L.env)}</div></div></div>`:''}
+    ${(L.plan && L.plan.length) ? `<div class="articulate">
+      <div class="art-head">✍️ Your approach — first, in your own words</div>
+      <p class="art-sub">Before any plan or code: how will you tackle this, and what pieces of data will you need to hold along the way? Commit to a guess — being "wrong" here is exactly where the learning happens. Then compare against how an expert breaks it down.</p>
+      <textarea id="artBox" placeholder="e.g. First I need to grab every ... , then I'll ..."></textarea>
+      <div class="art-nudge" id="artNudge">Even one rough sentence beats none — take a guess, then compare. <a href="#" onclick="revealPlan();return false;">Show it anyway →</a></div>
+      <button class="act primary" id="revealPlanBtn" onclick="revealPlan()">Lock it in → see the expert's plan</button>
+      <div class="plan" id="planBox" style="display:none">
+        <div class="plan-head">🧭 How an expert breaks it down</div>
+        <ol class="plan-list">${L.plan.map(s=>`<li>${s}</li>`).join('')}</ol>
+        <div class="plan-foot">Compare with what you wrote: did you reach for the same pieces of data? Each piece usually earns its own variable — deciding what to hold, and naming it, is most of the code.</div>
+      </div>
+    </div>`:''}
+    <div class="task"><div class="tt">⌨ Your task</div><p>${L.task}</p></div>
+    <div class="solve-panel" id="solvePanel">
+    ${isIde?`<div class="ide-banner"><span>🖥</span><div>This lab runs in your <b>IDE</b>, not the browser — so there's no Run button or console here. <b>Check</b> reviews your code; hit <b>Download .py</b> and run <code>python ${esc(L.id)}.py</code> in Cursor/VS Code to see the output.</div></div>`:''}
+    <div class="editor-wrap">
+      <div class="editor-bar" id="solveHead"><span class="win"></span><span class="win" style="background:#20304a"></span><span class="fname">${esc(L.id)}.py</span><button class="float-btn" id="floatBtn" onclick="toggleFloat()" title="Detach the editor so it stays on screen while you scroll the lesson">⬈ Float</button></div>
+      <textarea id="code"></textarea>
+    </div>
+    <div class="toolbar">
+      ${isIde? '' : `<button class="act primary" id="btnRun" onclick="doRun()">▶ Run</button>`}
+      <button class="act" id="btnCheck" onclick="doCheck()">${isIde?'✓ Check my code':'✓ Check answer'}</button>
+      <button class="act stuck" onclick="doHint()">💡 Stuck?</button>
+      <button class="act ref" onclick="doRef()">📖 Reference</button>
+      <button class="act ghost" onclick="doTutor()">💬 Ask the Tutor</button>
+      <button class="act ghost" onclick="doReveal()">👁 Reveal solution</button>
+      <button class="act ghost" onclick="doReset()">↺ Reset</button>
+      <button class="act ghost" onclick="doDownload()">⤓ Download .py</button>
+    </div>
+    <div class="console" id="consoleBox" style="display:none">
+      <div class="console-bar"><span>console — output</span><span style="display:flex;gap:12px;align-items:center"><span id="runTime"></span><button class="console-x" onclick="hideConsole()" title="Close output">✕</button></span></div>
+      <div class="console-body" id="consoleOut"></div>
+    </div>
+    <div class="verdict" id="verdict"><span class="ic" id="vIc"></span><div id="vMsg"></div></div>
+    <div class="rz rz-n" data-rz="n"></div><div class="rz rz-s" data-rz="s"></div><div class="rz rz-e" data-rz="e"></div><div class="rz rz-w" data-rz="w"></div><div class="rz rz-ne" data-rz="ne"></div><div class="rz rz-nw" data-rz="nw"></div><div class="rz rz-se" data-rz="se"></div><div class="rz rz-sw" data-rz="sw"></div>
+    </div>
+    ${isIde?'':''}
+    <div class="hints" id="hintPanel"><div class="hints-head">💡 Stuck? Consider this…</div><div class="hints-body" id="hintBody"></div></div>
+    <div class="refbox" id="refbox"><div class="refbox-head">📖 Reference — the exact bits this lab uses</div><div class="refbox-body" id="refBody"></div></div>
+    <div class="wrapup" id="wrapup"><div class="wrapup-head">📝 What just happened</div><div class="wrapup-body" id="wrapBody"></div></div>
+    <div class="breakit" id="breakit">
+      <div class="breakit-head">🔨 Break it — then rebuild it from memory</div>
+      <div class="breakit-body">
+        <div class="bi-do" id="biDo"></div>
+        <div class="bi-predict" id="biPredict"></div>
+        <button class="act ghost" id="biBtn" style="margin-top:11px" onclick="revealBreak()">Reveal what changes →</button>
+        <div class="bi-reveal" id="biReveal"></div>
+      </div>
+    </div>
+    <div class="tutor" id="tutor"><div class="tutor-head">💬 Security Python Tutor</div><div class="tutor-body" id="tutorBody"></div></div>
+  `;
+  // editor
+  editor=CodeMirror.fromTextArea(document.getElementById('code'),{
+    mode:'python', theme:'material-darker', lineNumbers:true, indentUnit:4, tabSize:4, lineWrapping:true
+  });
+  editor.setValue(savedCode[L.id]!==undefined ? savedCode[L.id] : (L.starter||''));
+  editor.on('change',()=>{savedCode[L.id]=editor.getValue(); saveProgress();});
+  setTimeout(()=>editor.refresh(),50);
+  setupFloat();
+  // articulation box
+  planNudged=false;
+  const artBox=document.getElementById('artBox');
+  if(artBox){
+    const sp=savedPlan[L.id];
+    if(sp && sp.text) artBox.value=sp.text;
+    artBox.oninput=()=>{ savedPlan[L.id]=Object.assign({shown:false}, savedPlan[L.id], {text:artBox.value}); saveProgress(); };
+    if(sp && sp.shown){
+      const pb=document.getElementById('planBox'); if(pb) pb.style.display='block';
+      const rb=document.getElementById('revealPlanBtn'); if(rb) rb.style.display='none';
+    }
+  }
+  // gate run button on engine
+  if(!isIde){
+    const b=document.getElementById('btnRun');
+    if(!pyReady){ b.disabled=true; b.textContent=pyFailed?'browser engine offline':'engine booting…';
+      const iv=setInterval(()=>{ if(pyReady){b.disabled=false;b.textContent='▶ Run';clearInterval(iv);} if(pyFailed){b.textContent='engine offline — use IDE';clearInterval(iv);} },400);
+    }
+  }
+}
+function activeLesson(){
+  if(current==='home'||!current) return null;
+  if(current.generated) return genLesson;
+  return TRACKS[current.trackIdx].lessons[current.lessonIdx];
+}
+
+/* ---------- actions ---------- */
+function hideConsole(){ const b=document.getElementById('consoleBox'); if(b) b.style.display='none'; }
+function showConsole(text,isErr){
+  const box=document.getElementById('consoleBox'), out=document.getElementById('consoleOut');
+  box.style.display='block';
+  out.innerHTML = isErr? `<span class="err">${esc(text)}</span>` : (text?esc(text):`<span style="color:var(--muted)">(no output — did you print() anything?)</span>`);
+}
+function doRun(){
+  if(!pyReady){ showConsole('Python engine not available in this browser. Download the .py and run it in your IDE.',true); return; }
+  const code=editor.getValue(); const t0=performance.now();
+  const {out,err}=runPy(code);
+  document.getElementById('runTime').textContent=`${Math.round(performance.now()-t0)}ms`;
+  if(err) showConsole(err,true); else showConsole(out,false);
+}
+function doCheck(){
+  const L=activeLesson(); if(!L)return;
+  let ctx={code:editor.getValue(),out:'',err:null,getVar:()=>undefined};
+  if(L.mode!=='ide' && pyReady){
+    const r=runPy(ctx.code); ctx.out=r.out; ctx.err=r.err; ctx.getVar=r.getVar;
+    if(r.err) showConsole(r.err,true); else showConsole(r.out,false);
+    if(r.err){ const v=document.getElementById('verdict'); if(v) v.className='verdict'; hideBreakit(); hideWrapup(); return; }
+  }
+  let res;
+  try{ res = L.check ? L.check(ctx) : {pass:false,msg:"No check defined."}; }
+  catch(e){ res={pass:false,msg:"Checker error: "+e.message}; }
+  verdict(res.pass,res.msg,res.pass);
+  if(res.pass){ done[L.id]=true; renderRail(); saveProgress(); renderWrapup(L); renderBreakit(L); }
+  else { hideBreakit(); hideWrapup(); }
+}
+function verdict(pass,msg,showNext){
+  const v=document.getElementById('verdict');
+  v.className='verdict show '+(pass?'pass':'fail');
+  document.getElementById('vIc').textContent=pass?'✓':'✗';
+  let html=`<b>${pass?'Passed':'Not yet'}</b><br>${esc(msg).replace(/\n/g,'<br>')}`;
+  if(pass && showNext && current && current.trackIdx!=null){
+    const n=nextLessonCoords(current.trackIdx,current.lessonIdx);
+    if(n){
+      const nextL=TRACKS[n.trackIdx].lessons[n.lessonIdx];
+      html+=`<div style="margin-top:13px"><button class="act success" onclick="goNextLesson()">Next: ${esc(nextL.title)} →</button></div>`;
+    } else {
+      html+=`<div style="margin-top:13px;color:var(--green);font-family:var(--disp);font-weight:600">🎉 That's the last lab — you finished every track. Nice work.</div>`;
+    }
+  }
+  document.getElementById('vMsg').innerHTML=html;
+}
+function nextLessonCoords(ti,li){
+  if(li+1 < TRACKS[ti].lessons.length) return {trackIdx:ti, lessonIdx:li+1};
+  if(ti+1 < TRACKS.length && TRACKS[ti+1].lessons.length) return {trackIdx:ti+1, lessonIdx:0};
+  return null;
+}
+function goNextLesson(){
+  if(!current || current.trackIdx==null) return;
+  const n=nextLessonCoords(current.trackIdx,current.lessonIdx);
+  if(n){ openLesson(n.trackIdx,n.lessonIdx); window.scrollTo({top:0,behavior:'smooth'}); }
+}
+function doReveal(){
+  const L=activeLesson(); if(!L||!L.solution)return;
+  editor.setValue(L.solution); savedCode[L.id]=L.solution;
+  verdict(true,"Solution loaded into the editor. Read it line by line, then try re-typing it from memory — that's where the learning sticks.");
+  document.getElementById('verdict').className='verdict show pass';
+  renderWrapup(L);
+}
+function doReset(){
+  const L=activeLesson(); if(!L)return;
+  editor.setValue(L.starter||''); savedCode[L.id]=L.starter||''; saveProgress();
+  document.getElementById('verdict').className='verdict';
+  hideBreakit(); hideWrapup();
+  const cb=document.getElementById('consoleBox'); if(cb)cb.style.display='none';
+}
+function doDownload(){
+  const L=activeLesson(); if(!L)return;
+  const blob=new Blob([editor.getValue()],{type:'text/x-python'});
+  const url=URL.createObjectURL(blob); const a=document.createElement('a');
+  a.href=url; a.download=(L.id||'lesson')+'.py'; a.click(); URL.revokeObjectURL(url);
+}
+
+/* ---------- progressive hints (offline-safe, no API needed) ---------- */
+function doHint(){
+  const L=activeLesson(); if(!L)return;
+  const panel=document.getElementById('hintPanel'), body=document.getElementById('hintBody');
+  const hints=(L.hints||[]).filter(h=>h&&String(h).trim());
+  panel.classList.add('show');
+  if(hints.length===0){
+    body.innerHTML=`<div class="hint-line">No canned hints for this one — study the diagram above, or hit <b>Reveal solution</b> to see it worked out.</div>`;
+    return;
+  }
+  if(hintIdx<hints.length) hintIdx++;
+  let html='';
+  for(let i=0;i<hintIdx;i++){
+    html+=`<div class="hint-line"><span class="hn">Hint ${i+1}</span>${esc(hints[i])}</div>`;
+  }
+  if(hintIdx<hints.length){
+    html+=`<button class="act ghost hintmore" onclick="doHint()">Show another hint →</button>`;
+  }else{
+    html+=`<div class="hint-line last">That's the last nudge — hit <b>Reveal solution</b> to see the full answer.</div>`;
+  }
+  body.innerHTML=html;
+  panel.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+/* ---------- Break it: shown on a pass, turns tinkering into a step ---------- */
+function renderBreakit(L){
+  const p=document.getElementById('breakit'); if(!p)return;
+  if(!L||!L.breakit||!L.breakit.do){ p.classList.remove('show'); return; }
+  const b=L.breakit;
+  document.getElementById('biDo').innerHTML='<b>Try this:</b> '+esc(b.do);
+  document.getElementById('biPredict').innerHTML='🤔 Predict first: '+esc(b.predict||'What changes?');
+  const rev=document.getElementById('biReveal'); rev.classList.remove('show'); rev.innerHTML='<b>What happens:</b> '+esc(b.reveal||'');
+  const btn=document.getElementById('biBtn'); btn.style.display=b.reveal?'inline-flex':'none'; btn.textContent='Reveal what changes →';
+  p.classList.add('show');
+  p.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function revealBreak(){
+  const rev=document.getElementById('biReveal'); if(rev) rev.classList.add('show');
+  const btn=document.getElementById('biBtn'); if(btn) btn.style.display='none';
+}
+function hideBreakit(){ const p=document.getElementById('breakit'); if(p) p.classList.remove('show'); }
+function renderWrapup(L){
+  const p=document.getElementById('wrapup'); if(!p)return;
+  if(!L||!L.wrapup){ p.classList.remove('show'); return; }
+  document.getElementById('wrapBody').innerHTML=L.wrapup;
+  p.classList.add('show');
+}
+function hideWrapup(){ const p=document.getElementById('wrapup'); if(p) p.classList.remove('show'); }
+
+/* ---------- Reference: in-app cheat sheet + curated links per lab ---------- */
+function doRef(){
+  const L=activeLesson(); if(!L)return;
+  const box=document.getElementById('refbox'), body=document.getElementById('refBody');
+  if(box.classList.contains('show')){ box.classList.remove('show'); return; }  // toggle off
+  const r=L.refs;
+  if(!r||!r.cheat){ body.innerHTML='No reference card for this lab yet — try 💡 Stuck? or the Tutor.'; box.classList.add('show'); return; }
+  const links=(r.links||[]).map(l=>`<a href="${l.url}" target="_blank" rel="noopener">↗ ${esc(l.label)}</a>`).join('');
+  body.innerHTML = r.cheat + (links?`<div class="ref-links">${links}</div>`:'');
+  box.classList.add('show');
+  box.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+/* ============================================================
+   AI CONFIG — where the tutor's brain lives.
+   Leave BOTH blank  -> uses Claude's built-in artifact runtime (works only inside claude.ai).
+   Fill BOTH in      -> routes through YOUR Supabase Edge Function, so the AI features
+                        also work when this file is hosted on Netlify or opened locally.
+   ============================================================ */
+const CONFIG = {
+  functionUrl: "",   // e.g. https://oumrpyccrxbrgyfiainf.supabase.co/functions/v1/claude-tutor
+  supabaseUrl: "",   // your project URL, e.g. https://oumrpyccrxbrgyfiainf.supabase.co  (enables accounts)
+  supabaseKey: ""    // publishable (anon) key — Settings > API Keys  (used for both the tutor apikey and login)
+};
+
+async function callClaude(messages, maxTokens){
+  const url=getTutorUrl();
+  if(url){
+    const headers={"Content-Type":"application/json"};
+    const apiKey=getCfg('supabaseKey'); if(apiKey) headers["apikey"]=apiKey;  // API keys go in apikey, never Authorization
+    const token = await getToken();
+    if(token){ headers["Authorization"]="Bearer "+token; }
+    else if(sb){ const e=new Error("AUTH_REQUIRED"); e.code="AUTH_REQUIRED"; throw e; }  // accounts on but not signed in
+    const r = await fetch(url, {
+      method:"POST", headers,
+      body:JSON.stringify({messages, max_tokens:maxTokens})
+    });
+    const data = await r.json();
+    if(data.error) throw new Error(data.error);
+    return data.text || "";
+  }
+  // fallback: direct call — only reachable inside Claude's artifact sandbox
+  const r = await fetch("https://api.anthropic.com/v1/messages",{
+    method:"POST", headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({model:"claude-sonnet-4-5",max_tokens:maxTokens,messages})
+  });
+  const data = await r.json();
+  if(data.error) throw new Error(data.error.message||"API error");
+  return (data.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n').trim();
+}
+
+/* Tutor backend URL: prefer the one you save in-app (localStorage, survives file updates),
+   fall back to CONFIG.functionUrl if you hard-coded one. */
+/* Connection settings stored in THIS browser so app updates never wipe them.
+   Prefers stored values; falls back to hard-coded CONFIG if present. */
+const CFG_KEY='pysec_config';
+function getCfg(name){
+  try{ const raw=localStorage.getItem(CFG_KEY); if(raw){ const o=JSON.parse(raw)||{}; if(o[name]) return o[name]; } }catch(e){}
+  return CONFIG[name]||"";
+}
+function getTutorUrl(){ return getCfg('functionUrl'); }
+
+function openConfig(){
+  const m=document.getElementById('configModal'); if(!m) return;
+  document.getElementById('cfgUrl').value=getCfg('supabaseUrl')||'';
+  document.getElementById('cfgKey').value=getCfg('supabaseKey')||'';
+  const e=document.getElementById('cfgErr'); if(e){ e.style.display='none'; }
+  m.classList.add('show');
+}
+function closeConfig(){ const m=document.getElementById('configModal'); if(m) m.classList.remove('show'); }
+function saveConfig(){
+  const supabaseUrl=(document.getElementById('cfgUrl').value||'').trim().replace(/\/+$/,'');
+  const supabaseKey=(document.getElementById('cfgKey').value||'').trim();
+  const err=document.getElementById('cfgErr');
+  if(!supabaseUrl||!supabaseKey){ err.textContent='Paste both your Project URL and Publishable key.'; err.style.display='block'; return; }
+  if(!/^https:\/\/.+\.supabase\.co$/.test(supabaseUrl)){ err.textContent='Project URL should look like https://xxxx.supabase.co (no path, no trailing slash).'; err.style.display='block'; return; }
+  const functionUrl = supabaseUrl + '/functions/v1/claude-tutor';  // derived automatically
+  try{ localStorage.setItem(CFG_KEY, JSON.stringify({functionUrl, supabaseUrl, supabaseKey})); }
+  catch(e){ err.textContent='This preview blocks storage — set these in your own browser copy.'; err.style.display='block'; return; }
+  closeConfig();
+  alert('Saved to this browser. Reloading to connect…');
+  location.reload();
+}
+
+/* ============================================================
+   ACCOUNTS (Supabase Auth) — optional; activates only when
+   CONFIG.supabaseUrl + supabaseKey are set and the library loads.
+   Anonymous visitors keep everything except the AI tutor.
+   ============================================================ */
+let sb=null, user=null, authMode='signin';
+function initAuth(){
+  try{
+    const sbUrl=getCfg('supabaseUrl'), sbKey=getCfg('supabaseKey');
+    if(sbUrl && sbKey && window.supabase && window.supabase.createClient){
+      sb = window.supabase.createClient(sbUrl, sbKey);
+      sb.auth.getSession().then(({data})=>{ user=data.session?data.session.user:null; onAuth(true); });
+      sb.auth.onAuthStateChange((_e,session)=>{
+        const before = user?user.id:null;
+        user = session?session.user:null;
+        if((user?user.id:null)!==before) onAuth(false); else renderAccount();
+      });
+    }
+  }catch(e){ console.warn('auth init failed',e); }
+  renderAccount();
+  setAuthMode('signin');
+}
+async function getToken(){
+  if(!sb) return null;
+  try{ const {data}=await sb.auth.getSession(); return data.session?data.session.access_token:null; }catch(e){ return null; }
+}
+async function onAuth(initial){
+  renderAccount();
+  if(user) await pullServerProgress();
+  refreshView();
+}
+function refreshView(){
+  if(mode==='self') renderSelf();
+  else if(current && current.trackIdx!=null) renderLesson(TRACKS[current.trackIdx].lessons[current.lessonIdx], TRACKS[current.trackIdx].name);
+  else renderHome();
+  renderRail();
+}
+/* --- account chip + modal --- */
+function renderAccount(){
+  const el=document.getElementById('acct'); if(!el)return;
+  if(!sb){ el.innerHTML=''; return; }
+  el.innerHTML = user
+    ? `<span class="acct-email" title="${esc(user.email||'')}">${esc(user.email||'signed in')}</span><button class="acct-btn" onclick="doSignOut()">Sign out</button>`
+    : `<button class="acct-btn primary" onclick="openAuth()">Sign in / Sign up</button>`;
+}
+function openAuth(){ const m=document.getElementById('authModal'); if(m){ m.classList.add('show'); authErr(''); } }
+function closeAuth(){ const m=document.getElementById('authModal'); if(m) m.classList.remove('show'); }
+function authErr(msg){ const e=document.getElementById('authErr'); if(e){ e.textContent=msg||''; e.style.display=msg?'block':'none'; } }
+function setAuthMode(m){
+  authMode=m;
+  const t=document.getElementById('authTitle'), s=document.getElementById('authSubmit'), tg=document.getElementById('authToggle');
+  if(t) t.textContent = m==='signin'?'Sign in':'Create account';
+  if(s) s.textContent = m==='signin'?'Sign in':'Create account';
+  if(tg) tg.innerHTML = m==='signin'
+    ? `No account yet? <a href="#" onclick="setAuthMode('signup');return false;">Create one</a>`
+    : `Already have one? <a href="#" onclick="setAuthMode('signin');return false;">Sign in</a>`;
+  authErr('');
+}
+async function submitAuth(){
+  if(!sb) return;
+  const email=(document.getElementById('authEmail').value||'').trim();
+  const pw=document.getElementById('authPw').value||'';
+  if(!email||!pw){ authErr('Enter an email and password.'); return; }
+  const btn=document.getElementById('authSubmit'); btn.disabled=true;
+  try{
+    if(authMode==='signup'){
+      const {data,error}=await sb.auth.signUp({email,password:pw});
+      if(error) throw error;
+      if(!data.session){ closeAuth(); alert('Almost there — check your email to confirm your account, then sign in.'); return; }
+    }else{
+      const {error}=await sb.auth.signInWithPassword({email,password:pw});
+      if(error) throw error;
+    }
+    closeAuth();
+  }catch(e){ authErr(e.message||String(e)); }
+  finally{ btn.disabled=false; }
+}
+async function doSignOut(){ if(sb) await sb.auth.signOut(); }
+/* --- progress sync to Supabase (per-user, RLS-protected) --- */
+async function pullServerProgress(){
+  if(!sb||!user) return;
+  try{
+    const {data,error}=await sb.from('progress').select('data').eq('user_id',user.id).maybeSingle();
+    if(error) throw error;
+    const server=(data&&data.data)||{};
+    // merge: keep any anonymous progress from before login; server wins on conflicts
+    done=Object.assign({}, done, server.done||{});
+    savedCode=Object.assign({}, savedCode, server.savedCode||{});
+    savedPlan=Object.assign({}, savedPlan, server.savedPlan||{});
+    await pushServerProgress();  // persist the merged result
+  }catch(e){ console.warn('pull progress failed',e); }
+}
+async function pushServerProgress(){
+  if(!sb||!user) return;
+  try{ await sb.from('progress').upsert({user_id:user.id, data:{done,savedCode,savedPlan}, updated_at:new Date().toISOString()}); }
+  catch(e){ console.warn('push progress failed',e); }
+}
+
+/* ---------- AI Tutor (Claude in the artifact) ---------- */
+async function doTutor(){
+  const L=activeLesson(); if(!L)return;
+  const t=document.getElementById('tutor'), body=document.getElementById('tutorBody');
+  t.classList.add('show'); body.innerHTML=`<span class="spinner"></span> thinking…`;
+  const userCode=editor.getValue();
+  const prompt=`You are a warm, concise Python tutor for a cybersecurity beginner (passed Security+, new to coding).
+Lesson: "${L.title}". Task: ${L.task.replace(/<[^>]+>/g,'')}
+The student's current code:
+\`\`\`python
+${userCode}
+\`\`\`
+Give a SHORT, encouraging hint or debugging tip (3-5 sentences max). Point them toward the fix without dumping the full solution unless the code is empty. Use plain language and tie it back to why it matters for security work.`;
+  try{
+    const text = await callClaude([{role:"user",content:prompt}], 1000);
+    body.textContent=text||"(no response — try again)";
+  }catch(e){
+    if(e.code==='AUTH_REQUIRED'||e.message==='AUTH_REQUIRED'){
+      body.innerHTML='Sign in to use the AI tutor — it\'s free with an account. <a href="#" onclick="openAuth();return false;" style="color:var(--cyan)">Sign in / Sign up \u2192</a><br>The \ud83d\udca1 Stuck? hints and \ud83d\udcd6 Reference work without one.';
+      return;
+    }
+    body.textContent = getTutorUrl()
+      ? "Couldn't reach the tutor. Error: "+e.message
+      : "The AI tutor needs your Supabase connection. Click \u2699 Connect your Supabase in the bottom-left, paste your Project URL and key, and try again. Meanwhile, the \ud83d\udca1 Stuck? hints work everywhere.";
+  }
+}
+
+/* ---------- SELF-GUIDED (AI-generated lessons) ---------- */
+function renderSelf(){
+  current={generated:true};
+  document.getElementById('main').innerHTML=`
+    <div class="crumb">Self-Guided · <span class="why">the lab builds itself</span></div>
+    <h2 class="title">Generate a lab from any topic</h2>
+    <div class="whybar"><span>🧪</span><div><b>How it works:</b> name a security thing you want to script — the lab writes a lesson with a concept, a real coding task, a starter file, and a checker. Runnable ones execute in your browser; the rest come with full IDE-ready code.</div></div>
+    <div class="sg-box">
+      <textarea id="topic" placeholder="e.g. detect password spraying in Windows event logs · parse Nmap XML output · brute-force a ZIP password (lab only) · rotate an API key with Supabase"></textarea>
+      <div class="chips">
+        ${["Parse Nmap output","Detect password spraying","Decode a JWT token","Check breached passwords with a hash API","Extract IOCs from text","Rate-limit brute force with Supabase"].map(c=>`<span class="chip" onclick="pickChip(this)">${c}</span>`).join('')}
+      </div>
+      <button class="act primary" id="genBtn" onclick="generateLab()">⚡ Build my lab</button>
+    </div>
+    <div id="genArea"></div>`;
+}
+function pickChip(el){ document.getElementById('topic').value=el.textContent; }
+
+/* Parse the marker-delimited lab format — robust to code, quotes, and truncation. */
+function parseSections(text){
+  const out={}; let cur=null, buf=[];
+  const flush=()=>{ if(cur) out[cur]=buf.join('\n').trim(); };
+  text.split(/\r?\n/).forEach(line=>{
+    const m=line.match(/^\s*@@@([A-Z_]+)@@@\s*$/);
+    if(m){ flush(); cur=(m[1]==='END')?null:m[1]; buf=[]; }
+    else if(cur){ buf.push(line); }
+  });
+  flush();
+  return out;
+}
+
+async function generateLab(){
+  const topic=document.getElementById('topic').value.trim();
+  if(!topic){ document.getElementById('topic').focus(); return; }
+  const btn=document.getElementById('genBtn'); btn.disabled=true;
+  const area=document.getElementById('genArea');
+  area.innerHTML=`<div class="loadwrap"><span class="spinner"></span> Designing a lesson on \u201c${esc(topic)}\u201d\u2026</div>`;
+
+  const sys=`You design short Python lessons for a cybersecurity beginner who passed Security+ but is new to coding.
+Return the lesson as PLAIN TEXT sections, each beginning with its marker on its OWN line, exactly as shown below. Do NOT use JSON, markdown, or code fences. Put raw Python code (with real line breaks) directly under STARTER and SOLUTION \u2014 quotes and backslashes are fine, no escaping needed.
+
+@@@TITLE@@@
+short lesson title
+@@@WHY@@@
+one sentence on why this matters for a defender
+@@@MODE@@@
+write exactly py if it runs with the Python standard library and no network/files/installs; otherwise write ide
+@@@CONCEPT@@@
+2-4 short <p> paragraphs; you may use <code>, <b>, <ul><li>. Concrete and beginner-friendly.
+@@@REASON@@@
+2-4 sentences of think-it-through: START from how someone would solve it BY HAND with everyday intuition, THEN surface the trigger-to-tool reflex (e.g. "find every X in text" makes you reach for the right function). Name key data nouns in <b>, tool names in <code>. Make the learner's mind arrive at the approach.
+@@@PLAN@@@
+2-4 steps, ONE PER LINE. Each names the PIECE OF DATA it produces (so the learner sees they need a variable). Describe outcomes, not code. Wrap the key data noun in <b>.
+@@@TASK@@@
+one clear coding task (may use <code>)
+@@@STARTER@@@
+python starter code with comments and TODOs, NOT the answer
+@@@SOLUTION@@@
+complete working python solution
+@@@WRAPUP@@@
+plain-English walkthrough of what the finished code DOES, explaining the non-obvious mechanics. Use <code> and <b>.
+@@@CHEATSHEET@@@
+compact reference of ONLY the syntax this lab uses; <code>, <b>, <br> ok.
+@@@BREAKIT_DO@@@
+one specific mutation to try after passing
+@@@BREAKIT_PREDICT@@@
+a question to answer before running it
+@@@BREAKIT_REVEAL@@@
+what actually happens and the lesson in it
+@@@HINTS@@@
+2-3 progressive hints, ONE PER LINE, gentle to near-solution, never the full answer
+@@@KEYWORDS@@@
+comma-separated lowercase substrings that should appear in a correct solution
+@@@END@@@
+
+Output every section in that order, each starting with its @@@MARKER@@@ line.`;
+
+  let sec=null, lastErr='';
+  for(let attempt=0; attempt<3; attempt++){
+    try{
+      let text=await callClaude([{role:"user",content:sys+"\n\nTopic: "+topic}], 1500);
+      text=text.replace(/```[a-z]*\n?/gi,'').replace(/```/g,'');
+      const parsed=parseSections(text);
+      if(parsed.TITLE && parsed.TASK && (parsed.STARTER||parsed.SOLUTION)){ sec=parsed; break; }
+      lastErr='the draft came back incomplete';
+    }catch(e){
+      if(e.code==='AUTH_REQUIRED'||e.message==='AUTH_REQUIRED'){
+        area.innerHTML=`<div class="ide-note"><span>\ud83d\udd10</span><div><b>Sign in to build custom labs.</b> The AI lab generator is free with an account. <a href="#" onclick="openAuth();return false;" style="color:var(--cyan)">Sign in / Sign up \u2192</a></div></div>`;
+        btn.disabled=false; return;
+      }
+      lastErr=e.message||String(e);
+    }
+    if(attempt<2) area.innerHTML=`<div class="loadwrap"><span class="spinner"></span> First draft came back garbled \u2014 regenerating\u2026</div>`;
+  }
+  if(!sec){
+    area.innerHTML=`<div class="ide-note"><span>\u26a0</span><div><b>Couldn't build that lab</b> after a few tries (${esc(lastErr)}). Try rephrasing the topic a little, or pick one of the chips.</div></div>`;
+    btn.disabled=false; return;
+  }
+
+  const listOf=(k)=>(sec[k]||'').split(/\r?\n/).map(x=>x.replace(/^\s*(?:[-*\u2022]|\d+[.)])\s+/,'').trim()).filter(Boolean);
+  genLesson={
+    id:'lab_'+Date.now(),
+    title:sec.TITLE||topic,
+    why:sec.WHY||'',
+    concept:sec.CONCEPT||'<p>(no concept returned)</p>',
+    reason:sec.REASON||'',
+    plan:listOf('PLAN'),
+    task:sec.TASK||'',
+    starter:sec.STARTER||'',
+    solution:sec.SOLUTION||'',
+    wrapup:sec.WRAPUP||'',
+    refs:sec.CHEATSHEET?{cheat:sec.CHEATSHEET,links:[{label:"Real Python",url:"https://realpython.com/"},{label:"Real Python: stdlib reference",url:"https://realpython.com/ref/stdlib/"}]}:null,
+    breakit:sec.BREAKIT_DO?{do:sec.BREAKIT_DO,predict:sec.BREAKIT_PREDICT||'',reveal:sec.BREAKIT_REVEAL||''}:null,
+    hints:listOf('HINTS'),
+    mode:(sec.MODE||'py').toLowerCase().includes('ide')?'ide':'py',
+    check:(ctx)=>{
+      const kws=(sec.KEYWORDS||'').split(',').map(k=>k.trim().toLowerCase()).filter(Boolean);
+      const hay=(ctx.code+' '+ctx.out).toLowerCase();
+      const hits=kws.filter(k=>hay.includes(k)).length;
+      if(kws.length && hits>=Math.ceil(kws.length*0.6))
+        return{pass:true,msg:"Your solution hits the key ideas for this topic. Use 'Ask the Tutor' for a deeper review, or Reveal to compare against a full solution."};
+      return{pass:false,msg:"Getting there. Your code is missing some key pieces this task needs \u2014 try 'Ask the Tutor' for a hint, or 'Reveal solution' to see one approach."};
+    }
+  };
+  current={generated:true, isLesson:true};
+  renderLesson(genLesson,'Self-Guided lab');
+  renderRail();
+  btn.disabled=false;
+}
+
+/* ---------- util ---------- */
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+/* ---------- progress persistence (survives refresh in your own browser;
+   silently no-ops inside the Claude preview where storage is blocked) ---------- */
+const STORE_KEY='pysec_progress_v1';
+let saveTimer=null;
+function loadProgress(){
+  try{
+    const raw=localStorage.getItem(STORE_KEY);
+    if(raw){ const p=JSON.parse(raw)||{}; done=p.done||{}; savedCode=p.savedCode||{}; savedPlan=p.savedPlan||{}; }
+  }catch(e){ /* sandboxed — stay in memory */ }
+}
+function saveProgress(){
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(()=>{
+    try{ localStorage.setItem(STORE_KEY, JSON.stringify({done, savedCode, savedPlan})); }catch(e){}
+    if(sb&&user) pushServerProgress();
+  }, 400);
+}
+function resetProgress(){
+  if(!confirm('Clear all saved progress and code on this browser? This cannot be undone.')) return;
+  done={}; savedCode={};
+  try{ localStorage.removeItem(STORE_KEY); }catch(e){}
+  renderRail(); renderHome();
+}
+function storageAvailable(){
+  try{ const k='__pysec_t'; localStorage.setItem(k,'1'); localStorage.removeItem(k); return true; }catch(e){ return false; }
+}
+function renderSaveNote(){
+  const el=document.getElementById('saveNote'); if(!el)return;
+  const connected = getCfg('supabaseUrl') && getCfg('supabaseKey');
+  const tutor = connected
+    ? `<span style="color:var(--green)">✓ Connected to Supabase.</span> <a href="#" onclick="openConfig();return false;" style="color:var(--muted)">Change</a>`
+    : `<a href="#" onclick="openConfig();return false;" style="color:var(--amber)">⚙ Connect your Supabase</a>`;
+  if(storageAvailable()){
+    el.innerHTML=`<div><span style="color:var(--green)">✓ Progress saves to this browser.</span> <a href="#" onclick="resetProgress();return false;" style="color:var(--muted)">Reset</a></div>
+      <div style="margin-top:6px">${tutor}</div>`;
+  }else{
+    el.innerHTML=`<span style="color:var(--muted)">Progress &amp; tutor URL won't persist in this preview — open your saved file in Firefox to keep them.</span>`;
+  }
+}
+
+/* ---------- boot ---------- */
+loadProgress(); renderHome(); renderRail(); renderSaveNote(); initAuth(); bootPython();
+</script>
+</body>
+</html>
